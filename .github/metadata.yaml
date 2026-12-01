@@ -1,0 +1,8 @@
+description: "Manually-managed typed slot storage with explicit initialize/move/deinitialize lifecycle, in heap-backed and fixed-capacity inline forms, for Swift."
+topics:
+  - primitives
+  - storage
+homepage: "https://rule.codes"
+readme:
+  family: E
+layer: atoms
