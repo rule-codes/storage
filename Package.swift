@@ -24,14 +24,6 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
         .package(url: "https://github.com/rule-codes/buffer", branch: "main"),
-        .package(
-            url: "https://github.com/rule-codes/memory-allocation",
-            branch: "main",
-            traits: [
-                .trait(name: "MemorySmall", condition: .when(traits: ["Memory"])), .trait(name: "MemoryInline", condition: .when(traits: ["Memory"])),
-                .trait(name: "MemoryAllocatorArena", condition: .when(traits: ["Memory"])),
-            ]
-        ),
         .package(url: "https://github.com/rule-codes/span", branch: "main"),
         .package(url: "https://github.com/rule-codes/carrier", branch: "main"),
         .package(url: "https://github.com/rule-codes/tagged", branch: "main"),
@@ -39,7 +31,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/ordinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/store", branch: "main"),
-        .package(url: "https://github.com/rule-codes/memory", branch: "main"),
+        .package(url: "https://github.com/rule-codes/memory", branch: "main", traits: ["MemorySmall", "Memory"]),
     ],
     targets: [
         .testTarget(
@@ -47,8 +39,8 @@ let package = Package(
             dependencies: [
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Index", package: "index"),
-                .product(name: "Memory Allocator", package: "memory-allocation"),
-                .product(name: "Memory Small", package: "memory-allocation"),
+                .product(name: "Memory Allocator", package: "memory"),
+                .product(name: "Memory Small", package: "memory"),
                 .product(name: "Memory", package: "memory"),
                 .product(name: "Ordinal", package: "ordinal"),
                 .product(name: "Store", package: "store"),
@@ -62,8 +54,8 @@ let package = Package(
             dependencies: [
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Index", package: "index"),
-                .product(name: "Memory Allocator Pool", package: "memory-allocation"),
-                .product(name: "Memory Allocator", package: "memory-allocation"),
+                .product(name: "Memory Allocator Pool", package: "memory"),
+                .product(name: "Memory Allocator", package: "memory"),
                 .product(name: "Memory", package: "memory"),
                 .product(name: "Ordinal", package: "ordinal"),
                 .product(name: "Store", package: "store"),
@@ -80,10 +72,10 @@ let package = Package(
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Carrier", package: "carrier"),
                 .product(name: "Index", package: "index"),
-                .product(name: "Memory Allocator Pool", package: "memory-allocation"),
-                .product(name: "Memory Allocator Protocol", package: "memory-allocation"),
-                .product(name: "Memory Allocator", package: "memory-allocation"),
-                .product(name: "Memory Pool", package: "memory-allocation"),
+                .product(name: "Memory Allocator Pool", package: "memory"),
+                .product(name: "Memory Allocator Protocol", package: "memory"),
+                .product(name: "Memory Allocator", package: "memory"),
+                .product(name: "Memory Pool", package: "memory"),
                 .product(name: "Memory", package: "memory"),
                 .product(name: "Ordinal", package: "ordinal"),
                 .product(name: "Span", package: "span"),
@@ -120,8 +112,8 @@ let package = Package(
             name: "Decision Column Integration Tests",
             dependencies: [
                 .target(name: "Storage", condition: .when(traits: ["Generational"])),
-                .product(name: "Memory Allocator Pool", package: "memory-allocation"),
-                .product(name: "Memory Allocator", package: "memory-allocation"),
+                .product(name: "Memory Allocator Pool", package: "memory"),
+                .product(name: "Memory Allocator", package: "memory"),
                 .product(name: "Memory", package: "memory"),
             ],
             path: "Tests/Decision Column Integration Tests"
