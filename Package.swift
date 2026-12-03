@@ -23,7 +23,6 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
-        .package(url: "https://github.com/rule-codes/buffer", branch: "main"),
         .package(url: "https://github.com/rule-codes/span", branch: "main"),
         .package(url: "https://github.com/rule-codes/carrier", branch: "main"),
         .package(url: "https://github.com/rule-codes/tagged", branch: "main"),
@@ -31,7 +30,15 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/ordinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/store", branch: "main"),
-        .package(url: "https://github.com/rule-codes/memory", branch: "main", traits: ["MemorySmall", "Memory"]),
+        .package(
+            url: "https://github.com/rule-codes/memory",
+            branch: "main",
+            traits: [
+                .trait(name: "MemorySmall", condition: .when(traits: ["Memory"])),
+                .trait(name: "MemoryInline", condition: .when(traits: ["Memory"])),
+                .trait(name: "MemoryAllocatorArena", condition: .when(traits: ["Memory"])),
+            ]
+        ),
     ],
     targets: [
         .testTarget(
@@ -68,7 +75,6 @@ let package = Package(
             name: "Storage",
             dependencies: [
                 .product(name: "Standard Library Extensions Span", package: "standard-library-extensions"),
-                .product(name: "Buffer", package: "buffer"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Carrier", package: "carrier"),
                 .product(name: "Index", package: "index"),
