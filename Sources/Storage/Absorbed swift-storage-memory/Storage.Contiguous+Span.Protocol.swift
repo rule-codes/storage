@@ -44,7 +44,7 @@
         }
 
         @inlinable
-        public var outputSpan: Span<Element>.Output {
+        public var output: Span<Element>.Output {
             @_lifetime(&self)
             _modify {
                 _requirePrefixShapedLedger()
@@ -81,16 +81,16 @@
         }
 
         @inlinable
-        public mutating func withOutputSpan<R: ~Copyable, Failure: Swift::Error>(
+        public mutating func append<R: ~Copyable, Failure: Swift::Error>(
             addingCapacity budget: Tagged<Element, Cardinal>,
-            _ body: (inout Span<Element>.Output) throws(Failure) -> R
+            initializingWith body: (inout Span<Element>.Output) throws(Failure) -> R
         ) throws(Failure) -> R {
             _requirePrefixShapedLedger()
             let frontier = Int(bitPattern: count.underlying.rawValue)
             let window = Int(bitPattern: budget.underlying.rawValue)
             precondition(
                 frontier + window <= Int(bitPattern: _capacity.underlying.rawValue),
-                "Storage.Contiguous.withOutputSpan(addingCapacity:): window exceeds capacity"
+                "Storage.Contiguous.append(addingCapacity:initializingWith:): window exceeds capacity"
             )
             let start = unsafe _base + frontier
             var output = unsafe Span<Element>.Output(

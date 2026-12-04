@@ -6,7 +6,7 @@
     import Testing
 
     @Suite
-    struct CanonicalContainerIntegrationTests {
+    struct `Canonical Container Tests` {
         @Test
         func `Generational spells the sparse pool column`() {
             var g = Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<Int>.create(slotCapacity: 2)

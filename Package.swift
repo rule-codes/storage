@@ -12,10 +12,7 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-        .library(name: "Storage", targets: ["Storage"]),
-
-        .library(name: "Storage Foundation Integration", targets: ["Storage Foundation Integration"]),
-        .library(name: "Storage Test Support", targets: ["Storage Test Support"]),
+        .library(name: "Storage", targets: ["Storage"])
     ],
     traits: [
         .trait(name: "Generational", description: "Generational integration"),
@@ -90,26 +87,10 @@ let package = Package(
             ],
             path: "Sources/Storage"
         ),
-
-        .target(
-            name: "Storage Foundation Integration",
-            dependencies: [
-                .target(name: "Storage")
-            ],
-            path: "Sources/Storage Foundation Integration"
-        ),
-        .target(
-            name: "Storage Test Support",
-            dependencies: [
-                .target(name: "Storage")
-            ],
-            path: "Tests/Support"
-        ),
         .testTarget(
             name: "Storage Tests",
             dependencies: [
-                .target(name: "Storage"),
-                .target(name: "Storage Test Support"),
+                .target(name: "Storage")
             ],
             path: "Tests/Storage Tests"
         ),

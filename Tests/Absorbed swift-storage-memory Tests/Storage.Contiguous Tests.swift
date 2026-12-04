@@ -146,11 +146,11 @@
             }
 
             @Test
-            func `output span append commits ledger`() {
+            func `output append commits ledger`() {
                 Probe.reset()
                 var s = DenseStorage<Item>.create(minimumCapacity: Tagged<Item, Cardinal>(4))
-                s.outputSpan.append(Item(1, value: 100))
-                s.outputSpan.append(Item(2, value: 200))
+                s.output.append(Item(1, value: 100))
+                s.output.append(Item(2, value: 200))
                 let cnt = s.count
                 let v0 = s[0].value
                 let v1 = s[1].value
@@ -160,13 +160,13 @@
             }
 
             @Test
-            func `with output span windows the tail exactly`() {
+            func `append adding capacity windows the tail exactly`() {
                 Probe.reset()
                 var s = DenseStorage<Item>.create(minimumCapacity: Tagged<Item, Cardinal>(4))
                 s.initialize(at: 0, to: Item(1, value: 10))
                 var seenCapacity = -1
                 var seenIsFull = false
-                s.withOutputSpan(addingCapacity: Tagged<Item, Cardinal>(2)) { span in
+                s.append(addingCapacity: Tagged<Item, Cardinal>(2)) { span in
                     seenCapacity = span.capacity
                     span.append(Item(2, value: 20))
                     span.append(Item(3, value: 30))
@@ -183,7 +183,7 @@
 
                 var zeroCapacity = -1
                 var zeroIsFull = false
-                s.withOutputSpan(addingCapacity: .zero) { span in
+                s.append(addingCapacity: .zero) { span in
                     zeroCapacity = span.capacity
                     zeroIsFull = span.isFull
                 }
@@ -194,13 +194,13 @@
             }
 
             @Test
-            func `with output span commits partial appends on throw`() {
+            func `append adding capacity commits partial appends on throw`() {
                 Probe.reset()
                 enum Deliberate: Swift::Error { case thrown }
                 var s = DenseStorage<Item>.create(minimumCapacity: Tagged<Item, Cardinal>(4))
                 var didThrow = false
                 do {
-                    try s.withOutputSpan(
+                    try s.append(
                         addingCapacity: Tagged<Item, Cardinal>(3)
                     ) { span throws(Deliberate) in
                         span.append(Item(1, value: 10))

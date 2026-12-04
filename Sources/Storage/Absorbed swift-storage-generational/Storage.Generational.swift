@@ -133,11 +133,6 @@
 
     extension Storage.Generational where Allocation: ~Copyable, Element: ~Copyable {
 
-        public typealias Handle = Store.Generational.Handle
-    }
-
-    extension Storage.Generational where Allocation: ~Copyable, Element: ~Copyable {
-
         @inlinable
         public var count: Tagged<Element, Cardinal> {
             Tagged<Element, Cardinal>(_unchecked: Cardinal(UInt(_count)))
@@ -152,7 +147,7 @@
         }
 
         @inlinable
-        public func contains(_ handle: Handle) -> Bool {
+        public func contains(_ handle: Store.Generational.Handle) -> Bool {
             handle.index >= 0
                 && handle.index < _slotCount
                 && _isOccupied(handle.index)
@@ -160,14 +155,14 @@
         }
 
         @inlinable
-        public func handle(at index: Index<Element>) -> Handle? {
+        public func handle(at index: Index<Element>) -> Store.Generational.Handle? {
             let i = Int(bitPattern: index)
             guard i >= 0, i < _slotCount, _isOccupied(i) else { return nil }
-            return Handle(index: i, generation: _generation(i))
+            return Store.Generational.Handle(index: i, generation: _generation(i))
         }
 
         @inlinable
-        public subscript(_ handle: Handle) -> Element {
+        public subscript(_ handle: Store.Generational.Handle) -> Element {
             _read {
                 precondition(contains(handle), "Storage.Generational: stale or invalid handle")
                 let pointer = unsafe _ptr(at: handle.index)
@@ -220,7 +215,7 @@
     extension Storage.Generational where Allocation: ~Copyable, Element: ~Copyable {
 
         @inlinable
-        public mutating func insert(_ element: consuming Element) -> Handle {
+        public mutating func insert(_ element: consuming Element) -> Store.Generational.Handle {
             let slot: Index<Memory.Pool.Slot>
             do throws(Memory.Pool.Error) {
                 slot = try allocation.allocateSlot()
@@ -231,11 +226,11 @@
             unsafe _ptr(at: n).initialize(to: element)
             _claim(n)
             _count &+= 1
-            return Handle(index: n, generation: _generation(n))
+            return Store.Generational.Handle(index: n, generation: _generation(n))
         }
 
         @inlinable
-        public mutating func remove(_ handle: Handle) -> Element? {
+        public mutating func remove(_ handle: Store.Generational.Handle) -> Element? {
             guard contains(handle) else { return nil }
             let element = unsafe _ptr(at: handle.index).move()
             _release(handle.index)
