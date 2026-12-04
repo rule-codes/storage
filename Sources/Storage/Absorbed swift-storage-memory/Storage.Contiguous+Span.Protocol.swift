@@ -80,6 +80,19 @@
             }
         }
 
+        @available(*, deprecated, renamed: "output")
+        @inlinable
+        public var outputSpan: Span<Element>.Output {
+            @_lifetime(&self)
+            _modify {
+                yield &output
+            }
+            @_lifetime(borrow self)
+            _read {
+                yield output
+            }
+        }
+
         @inlinable
         public mutating func append<R: ~Copyable, Failure: Swift::Error>(
             addingCapacity budget: Tagged<Element, Cardinal>,
@@ -105,6 +118,15 @@
                 _initialization = .linear(count: Tagged<Element, Cardinal>(UInt(frontier + committed)))
             }
             return try body(&output)
+        }
+
+        @available(*, deprecated, renamed: "append(addingCapacity:initializingWith:)")
+        @inlinable
+        public mutating func withOutputSpan<R: ~Copyable, Failure: Swift::Error>(
+            addingCapacity budget: Tagged<Element, Cardinal>,
+            _ body: (inout Span<Element>.Output) throws(Failure) -> R
+        ) throws(Failure) -> R {
+            try append(addingCapacity: budget, initializingWith: body)
         }
     }
 

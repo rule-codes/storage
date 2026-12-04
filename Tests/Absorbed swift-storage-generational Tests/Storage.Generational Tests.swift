@@ -48,6 +48,20 @@
             @Suite struct Integration {}
 
             @Test
+            func `reserve with a minimum at or below capacity changes nothing`() {
+                var s = Slots<Int>.create(slotCapacity: typedCount(4))
+                let h = s.insert(7)
+                s.reserve(minimum: typedCount(2))
+                s.reserve(minimum: typedCount(4))
+                let capacity = s.capacity
+                #expect(capacity == typedCount(4))
+                let held = s.contains(h)
+                #expect(held)
+                let v = s[h]
+                #expect(v == 7)
+            }
+
+            @Test
             func `grow preserves the incarnation history — live handles resolve, stale stay stale`() {
                 Probe.reset()
                 do {
@@ -56,7 +70,7 @@
                     _ = s.remove(hStale)
                     let hLive = s.insert(Item(2, value: 20))
                     let hAlso = s.insert(Item(3, value: 30))
-                    s.grow(to: typedCount(8))
+                    s.reserve(minimum: typedCount(8))
                     let grown = s.capacity
                     #expect(grown == typedCount(8))
                     let liveHeld = s.contains(hLive) && s.contains(hAlso)

@@ -193,7 +193,7 @@
         mutating func growStore() {
             let target = model.capacity + 1 + rng.below(8)
             verdict.record("grow \(model.capacity)→\(target)")
-            store.grow(to: typedCount(target))
+            store.reserve(minimum: typedCount(target))
             model.grow(to: target)
         }
 
@@ -384,7 +384,7 @@
         mutating func growStore() {
             let target = model.capacity + 1 + rng.below(6)
             verdict.record("grow \(model.capacity)→\(target)")
-            store.grow(to: typedCount(target))
+            store.reserve(minimum: typedCount(target))
             model.grow(to: target)
         }
 
@@ -553,7 +553,7 @@
         mutating func growStore() {
             let target = model.capacity + 1 + rng.below(6)
             verdict.record("grow \(model.capacity)→\(target)")
-            store.grow(to: typedCount(target))
+            store.reserve(minimum: typedCount(target))
             model.grow(to: target)
         }
 
@@ -716,7 +716,7 @@
             let c = store.insert(30)
             _ = store.remove(b)
 
-            store.grow(to: typedCount(8))
+            store.reserve(minimum: typedCount(8))
 
             let capacity = store.capacity
             #expect(capacity == typedCount(8))

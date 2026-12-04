@@ -79,11 +79,8 @@
     where Allocation == Memory.Allocator<Memory.Heap>.Pool, Element: ~Copyable {
 
         @inlinable
-        public mutating func grow(to slotCapacity: Tagged<Element, Cardinal>) {
-            precondition(
-                slotCapacity >= capacity,
-                "Storage.Generational.grow(to:): the slot universe never shrinks"
-            )
+        public mutating func reserve(minimum slotCapacity: Tagged<Element, Cardinal>) {
+            guard slotCapacity > capacity else { return }
             let targetCount = Int(bitPattern: slotCapacity)
             var fresh = Self.create(slotCapacity: slotCapacity)
 
@@ -125,6 +122,16 @@
             _count = 0
 
             self = fresh
+        }
+
+        @available(*, deprecated, renamed: "reserve(minimum:)")
+        @inlinable
+        public mutating func grow(to slotCapacity: Tagged<Element, Cardinal>) {
+            precondition(
+                slotCapacity >= capacity,
+                "Storage.Generational.grow(to:): the slot universe never shrinks"
+            )
+            reserve(minimum: slotCapacity)
         }
     }
 

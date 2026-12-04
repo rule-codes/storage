@@ -248,4 +248,10 @@
 
     extension Storage.Generational: @unchecked Sendable
     where Allocation: ~Copyable & Sendable, Element: Sendable {}
+
+    extension Storage.Generational where Allocation: ~Copyable, Element: ~Copyable {
+
+        @available(*, deprecated, renamed: "Store.Generational.Handle")
+        public typealias Handle = Store.Generational.Handle
+    }
 #endif
