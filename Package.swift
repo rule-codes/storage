@@ -43,9 +43,8 @@ let package = Package(
             dependencies: [
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Index", package: "index"),
-                .product(name: "Memory Allocator", package: "memory"),
-                .product(name: "Memory Small", package: "memory"),
                 .product(name: "Memory", package: "memory"),
+                .product(name: "Memory Small", package: "memory"),
                 .product(name: "Ordinal", package: "ordinal"),
                 .product(name: "Store", package: "store"),
                 .product(name: "Tagged", package: "tagged"),
@@ -58,8 +57,6 @@ let package = Package(
             dependencies: [
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Index", package: "index"),
-                .product(name: "Memory Allocator Pool", package: "memory"),
-                .product(name: "Memory Allocator", package: "memory"),
                 .product(name: "Memory", package: "memory"),
                 .product(name: "Ordinal", package: "ordinal"),
                 .product(name: "Store", package: "store"),
@@ -75,10 +72,6 @@ let package = Package(
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Carrier", package: "carrier"),
                 .product(name: "Index", package: "index"),
-                .product(name: "Memory Allocator Pool", package: "memory"),
-                .product(name: "Memory Allocator Protocol", package: "memory"),
-                .product(name: "Memory Allocator", package: "memory"),
-                .product(name: "Memory Pool", package: "memory"),
                 .product(name: "Memory", package: "memory"),
                 .product(name: "Ordinal", package: "ordinal"),
                 .product(name: "Span", package: "span"),
@@ -99,8 +92,6 @@ let package = Package(
             name: "Decision Column Integration Tests",
             dependencies: [
                 .target(name: "Storage", condition: .when(traits: ["Generational"])),
-                .product(name: "Memory Allocator Pool", package: "memory"),
-                .product(name: "Memory Allocator", package: "memory"),
                 .product(name: "Memory", package: "memory"),
             ],
             path: "Tests/Decision Column Integration Tests"

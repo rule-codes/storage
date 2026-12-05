@@ -2,9 +2,6 @@
     public import Cardinal
     public import Index
     public import Memory
-    public import Memory_Allocator_Pool
-    public import Memory_Pool
-    public import Memory_Allocator
     public import Ordinal
     public import Tagged
 
@@ -41,7 +38,7 @@
             while claimed < _slotCount {
 
                 do {
-                    _ = try fresh.allocation.allocateSlot()
+                    _ = try fresh.allocation.allocate()
                 } catch {
                     preconditionFailure("Slot bookkeeping invariant violated: \(error)")
                 }
@@ -88,7 +85,7 @@
             while claimed < targetCount {
 
                 do {
-                    _ = try fresh.allocation.allocateSlot()
+                    _ = try fresh.allocation.allocate()
                 } catch {
                     preconditionFailure("Slot bookkeeping invariant violated: \(error)")
                 }

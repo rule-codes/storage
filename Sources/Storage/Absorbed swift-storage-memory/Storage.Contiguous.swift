@@ -3,8 +3,6 @@
     public import Cardinal
     public import Index
     public import Memory
-    public import Memory_Allocator
-    public import Memory_Allocator_Protocol
     public import Store
     public import Tagged
 
@@ -46,7 +44,7 @@
 
         @inlinable
         package var _base: UnsafeMutablePointer<Element> {
-            unsafe allocation.base.mutablePointer.assumingMemoryBound(to: Element.self)
+            unsafe UnsafeMutableRawPointer(allocation.base).assumingMemoryBound(to: Element.self)
         }
 
         @inlinable
@@ -190,7 +188,7 @@
 
             let alignment: Memory.Alignment
             do {
-                alignment = try Memory.Alignment(MemoryLayout<Element>.alignment)
+                alignment = try Memory.Alignment.init(Cardinal(UInt(clamping: MemoryLayout<Element>.alignment)))
             } catch {
                 preconditionFailure("Natural alignment of a Swift type is a valid alignment: \(error)")
             }

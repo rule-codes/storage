@@ -2,9 +2,6 @@
     public import Cardinal
     public import Index
     public import Memory
-    public import Memory_Allocator_Pool
-    public import Memory_Pool
-    public import Memory_Allocator
     public import Ordinal
     public import Standard_Library_Extensions_Span
     public import Store
@@ -41,13 +38,13 @@
 
                 let alignment: Memory.Alignment
                 do {
-                    alignment = try Memory.Alignment(MemoryLayout<Int>.alignment)
+                    alignment = try Memory.Alignment.init(Cardinal(UInt(clamping: MemoryLayout<Int>.alignment)))
                 } catch {
                     preconditionFailure("Natural alignment of a Swift type is a valid alignment: \(error)")
                 }
                 let tokens = Memory.Heap(byteCount: tokenBytes, alignment: alignment)
 
-                unsafe tokens.base.mutablePointer.initializeMemory(
+                unsafe UnsafeMutableRawPointer(tokens.base).initializeMemory(
                     as: Int.self,
                     repeating: 0,
                     count: slotCount
@@ -79,7 +76,7 @@
 
         @usableFromInline
         internal func _tokenPtr() -> UnsafeMutablePointer<Int> {
-            unsafe _tokens.base.mutablePointer.assumingMemoryBound(to: Int.self)
+            unsafe UnsafeMutableRawPointer(_tokens.base).assumingMemoryBound(to: Int.self)
         }
 
         @inlinable
@@ -158,7 +155,7 @@
         public func handle(at index: Index<Element>) -> Store.Generational.Handle? {
             let i = Int(bitPattern: index)
             guard i >= 0, i < _slotCount, _isOccupied(i) else { return nil }
-            return Store.Generational.Handle(index: i, generation: _generation(i))
+            return Store.Generational.Handle.init(index: Ordinal(UInt(bitPattern: i)), generation: Cardinal(UInt(bitPattern: _generation(i))))
         }
 
         @inlinable
@@ -190,7 +187,7 @@
 
             let alignment: Memory.Alignment
             do {
-                alignment = try Memory.Alignment(MemoryLayout<Element>.alignment)
+                alignment = try Memory.Alignment.init(Cardinal(UInt(clamping: MemoryLayout<Element>.alignment)))
             } catch {
                 preconditionFailure("Natural alignment of a Swift type is a valid alignment: \(error)")
             }
@@ -218,7 +215,7 @@
         public mutating func insert(_ element: consuming Element) -> Store.Generational.Handle {
             let slot: Index<Memory.Pool.Slot>
             do throws(Memory.Pool.Error) {
-                slot = try allocation.allocateSlot()
+                slot = try allocation.allocate()
             } catch {
                 fatalError("Storage.Generational: pool exhausted")
             }
@@ -226,7 +223,7 @@
             unsafe _ptr(at: n).initialize(to: element)
             _claim(n)
             _count &+= 1
-            return Store.Generational.Handle(index: n, generation: _generation(n))
+            return Store.Generational.Handle.init(index: Ordinal(UInt(bitPattern: n)), generation: Cardinal(UInt(bitPattern: _generation(n))))
         }
 
         @inlinable

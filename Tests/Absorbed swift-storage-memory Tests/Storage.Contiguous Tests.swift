@@ -4,7 +4,6 @@
     import Store
     import Index
     import Memory
-    import Memory_Allocator
     import Memory_Small
     import Storage
     import Tagged

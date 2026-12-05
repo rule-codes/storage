@@ -1,7 +1,6 @@
 #if Generational
     public import Index
-    public import Memory_Allocator_Pool
-    public import Memory_Pool
+    public import Memory
     public import Ordinal
     public import Store
 

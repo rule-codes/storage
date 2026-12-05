@@ -1,5 +1,5 @@
 #if Generational
-    import Memory_Allocator_Pool
+    import Memory
     import Store
     #if canImport(Darwin)
         import Darwin

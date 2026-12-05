@@ -1,11 +1,9 @@
 #if Generational
     import Ordinal
-    import Memory_Allocator_Pool
+    import Memory
     import Store
     import Cardinal
     import Index
-    import Memory
-    import Memory_Allocator
     import Storage
     import Tagged
     import Testing
