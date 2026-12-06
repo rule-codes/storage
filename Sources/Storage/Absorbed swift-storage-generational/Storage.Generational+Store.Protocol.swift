@@ -49,7 +49,7 @@
             _release(i)
             let poolSlot = Index<Memory.Pool.Slot>(Ordinal(UInt(i)))
 
-            do {
+            do throws(Memory.Pool.Error) {
                 try allocation.deallocate(at: poolSlot)
             } catch {
                 preconditionFailure("Slot bookkeeping invariant violated: \(error)")

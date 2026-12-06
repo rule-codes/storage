@@ -24,7 +24,7 @@
                 _requirePrefixShapedLedger()
                 let span = unsafe Swift::Span(
                     _unsafeStart: _base,
-                    count: Int(bitPattern: count.underlying.rawValue)
+                    count: Int(bitPattern: count)
                 )
                 return unsafe _overrideLifetime(span, borrowing: self)
             }
@@ -37,7 +37,7 @@
                 _requirePrefixShapedLedger()
                 let span = unsafe Span<Element>.Mutable(
                     _unsafeStart: _base,
-                    count: Int(bitPattern: count.underlying.rawValue)
+                    count: Int(bitPattern: count)
                 )
                 return unsafe _overrideLifetime(span, mutating: &self)
             }
@@ -48,10 +48,10 @@
             @_lifetime(&self)
             _modify {
                 _requirePrefixShapedLedger()
-                let cap = Int(bitPattern: _capacity.underlying.rawValue)
+                let cap = Int(bitPattern: _capacity)
                 var output = unsafe Span<Element>.Output(
                     buffer: unsafe UnsafeMutableBufferPointer(start: _base, count: cap),
-                    initializedCount: Int(bitPattern: count.underlying.rawValue)
+                    initializedCount: Int(bitPattern: count)
                 )
                 defer {
                     let committed = unsafe output.finalize(
@@ -65,10 +65,10 @@
             @_lifetime(borrow self)
             _read {
                 _requirePrefixShapedLedger()
-                let cap = Int(bitPattern: _capacity.underlying.rawValue)
+                let cap = Int(bitPattern: _capacity)
                 var output = unsafe Span<Element>.Output(
                     buffer: unsafe UnsafeMutableBufferPointer(start: _base, count: cap),
-                    initializedCount: Int(bitPattern: count.underlying.rawValue)
+                    initializedCount: Int(bitPattern: count)
                 )
                 defer {
                     _ = unsafe output.finalize(
@@ -80,29 +80,16 @@
             }
         }
 
-        @available(*, deprecated, renamed: "output")
-        @inlinable
-        public var outputSpan: Span<Element>.Output {
-            @_lifetime(&self)
-            _modify {
-                yield &output
-            }
-            @_lifetime(borrow self)
-            _read {
-                yield output
-            }
-        }
-
         @inlinable
         public mutating func append<R: ~Copyable, Failure: Swift::Error>(
             addingCapacity budget: Tagged<Element, Cardinal>,
             initializingWith body: (inout Span<Element>.Output) throws(Failure) -> R
         ) throws(Failure) -> R {
             _requirePrefixShapedLedger()
-            let frontier = Int(bitPattern: count.underlying.rawValue)
-            let window = Int(bitPattern: budget.underlying.rawValue)
+            let frontier = Int(bitPattern: count)
+            let window = Int(bitPattern: budget)
             precondition(
-                frontier + window <= Int(bitPattern: _capacity.underlying.rawValue),
+                frontier + window <= Int(bitPattern: _capacity),
                 "Storage.Contiguous.append(addingCapacity:initializingWith:): window exceeds capacity"
             )
             let start = unsafe _base + frontier
@@ -118,15 +105,6 @@
                 _initialization = .linear(count: Tagged<Element, Cardinal>(UInt(frontier + committed)))
             }
             return try body(&output)
-        }
-
-        @available(*, deprecated, renamed: "append(addingCapacity:initializingWith:)")
-        @inlinable
-        public mutating func withOutputSpan<R: ~Copyable, Failure: Swift::Error>(
-            addingCapacity budget: Tagged<Element, Cardinal>,
-            _ body: (inout Span<Element>.Output) throws(Failure) -> R
-        ) throws(Failure) -> R {
-            try append(addingCapacity: budget, initializingWith: body)
         }
     }
 
@@ -146,7 +124,7 @@
             )
             let span = unsafe Span<Element>.Mutable(
                 _unsafeStart: _base,
-                count: Int(bitPattern: count.underlying.rawValue)
+                count: Int(bitPattern: count)
             )
             return unsafe _overrideLifetime(span, mutating: &self)
         }

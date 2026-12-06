@@ -29,6 +29,7 @@
 
     extension Probe {
 
+        // SAFETY: only the serialized suites of this file touch the probe, one test at a time.
         nonisolated(unsafe) static var _destroyed: [Int] = []
         static func reset() { unsafe _destroyed = [] }
         static func record(_ id: Int) { unsafe _destroyed.append(id) }

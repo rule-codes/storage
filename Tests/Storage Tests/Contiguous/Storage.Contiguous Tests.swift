@@ -29,6 +29,7 @@
     private enum Probe {}
 
     extension Probe {
+        // SAFETY: only the serialized suites of this file touch the probe, one test at a time.
         nonisolated(unsafe) static var _destroyed: [Int] = []
         static func reset() { unsafe _destroyed = [] }
         static func recordDestroy(_ id: Int) { unsafe _destroyed.append(id) }
@@ -46,7 +47,7 @@
             func `near-limit capacity throws typed overflow instead of trapping`() {
 
                 let nearLimit = Tagged<Int64, Cardinal>(UInt(Int.max))
-                #expect(throws: __StorageContiguousError.overflow(capacity: Int.max, stride: 8)) {
+                #expect(throws: DenseStorage<Int>.Error.overflow(capacity: Int.max, stride: 8)) {
                     _ = try DenseStorage<Int64>(minimumCapacity: nearLimit)
                 }
             }
@@ -54,7 +55,7 @@
             @Test
             func `capacity above Int max throws typed overflow`() {
                 let aboveIntMax = Tagged<Int64, Cardinal>(UInt(Int.max) + 1)
-                #expect(throws: __StorageContiguousError.self) {
+                #expect(throws: DenseStorage<Int>.Error.self) {
                     _ = try DenseStorage<Int64>(minimumCapacity: aboveIntMax)
                 }
             }
@@ -447,7 +448,7 @@
 
                 Probe.reset()
                 var s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(6))
-                (0..<6).forEach { i in
+                for i in (0..<6) {
                     s.initialize(at: Index<Int>(_unchecked: Ordinal(UInt(i))), to: i)
                 }
                 let wrapped = Store.Initialization<Int>.two(
@@ -607,7 +608,7 @@
             func `each initialize adds one slot to the ledger and each move takes one away`() {
                 var s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(5))
                 var grown: [Store.Initialization<Int>] = []
-                (0..<5).forEach { slot in
+                for slot in (0..<5) {
                     s.initialize(at: Index<Int>(_unchecked: Ordinal(UInt(slot))), to: slot)
                     grown.append(s.initialization)
                 }
@@ -615,7 +616,7 @@
 
                 var shrunk: [Store.Initialization<Int>] = []
                 var moved: [Int] = []
-                (0..<5).reversed().forEach { slot in
+                for slot in (0..<5).reversed() {
                     moved.append(s.move(at: Index<Int>(_unchecked: Ordinal(UInt(slot)))))
                     shrunk.append(s.initialization)
                 }
@@ -655,7 +656,7 @@
             @Test
             func `a move on a ledger whose range does not start at the first slot counts only that range`() {
                 var s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(4))
-                (0..<4).forEach { slot in
+                for slot in (0..<4) {
                     s.initialize(at: Index<Int>(_unchecked: Ordinal(UInt(slot))), to: slot)
                 }
                 s.initialization = .one(Index<Int>(_unchecked: Ordinal(2))..<Index<Int>(_unchecked: Ordinal(4)))
@@ -710,7 +711,7 @@
             @Test
             func `generic code deinitializing the ledger's tail empties those slots and shortens the ledger`() {
                 var s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(4))
-                (0..<4).forEach { slot in
+                for slot in (0..<4) {
                     s.initialize(at: Index<Int>(_unchecked: Ordinal(UInt(slot))), to: slot)
                 }
 
@@ -728,7 +729,7 @@
             {
                 await #expect(processExitsWith: .failure) {
                     var s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(4))
-                    (0..<4).forEach { slot in
+                    for slot in (0..<4) {
                         s.initialize(at: Index<Int>(_unchecked: Ordinal(UInt(slot))), to: slot)
                     }
                     deinitializeThroughTheProtocol(

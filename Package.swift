@@ -38,33 +38,6 @@ let package = Package(
         ),
     ],
     targets: [
-        .testTarget(
-            name: "Absorbed swift-storage-memory Tests",
-            dependencies: [
-                .product(name: "Cardinal", package: "cardinal"),
-                .product(name: "Index", package: "index"),
-                .product(name: "Memory", package: "memory"),
-                .product(name: "Memory Small", package: "memory"),
-                .product(name: "Ordinal", package: "ordinal"),
-                .product(name: "Store", package: "store"),
-                .product(name: "Tagged", package: "tagged"),
-                .target(name: "Storage", condition: .when(traits: ["Memory"])),
-            ],
-            path: "Tests/Absorbed swift-storage-memory Tests"
-        ),
-        .testTarget(
-            name: "Absorbed swift-storage-generational Tests",
-            dependencies: [
-                .product(name: "Cardinal", package: "cardinal"),
-                .product(name: "Index", package: "index"),
-                .product(name: "Memory", package: "memory"),
-                .product(name: "Ordinal", package: "ordinal"),
-                .product(name: "Store", package: "store"),
-                .product(name: "Tagged", package: "tagged"),
-                .target(name: "Storage", condition: .when(traits: ["Generational"])),
-            ],
-            path: "Tests/Absorbed swift-storage-generational Tests"
-        ),
         .target(
             name: "Storage",
             dependencies: [
@@ -83,18 +56,16 @@ let package = Package(
         .testTarget(
             name: "Storage Tests",
             dependencies: [
-                .target(name: "Storage")
+                .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Index", package: "index"),
+                .product(name: "Memory", package: "memory"),
+                .product(name: "Memory Small", package: "memory"),
+                .product(name: "Ordinal", package: "ordinal"),
+                .product(name: "Store", package: "store"),
+                .product(name: "Tagged", package: "tagged"),
+                .target(name: "Storage"),
             ],
             path: "Tests/Storage Tests"
-        ),
-
-        .testTarget(
-            name: "Decision Column Integration Tests",
-            dependencies: [
-                .target(name: "Storage", condition: .when(traits: ["Generational"])),
-                .product(name: "Memory", package: "memory"),
-            ],
-            path: "Tests/Decision Column Integration Tests"
         ),
     ],
     swiftLanguageModes: [.v6]

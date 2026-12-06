@@ -37,8 +37,8 @@
                 )
 
                 let alignment: Memory.Alignment
-                do {
-                    alignment = try Memory.Alignment.init(Cardinal(UInt(clamping: MemoryLayout<Int>.alignment)))
+                do throws(Memory.Alignment.Error) {
+                    alignment = try Memory.Alignment(Cardinal(UInt(clamping: MemoryLayout<Int>.alignment)))
                 } catch {
                     preconditionFailure("Natural alignment of a Swift type is a valid alignment: \(error)")
                 }
@@ -155,7 +155,7 @@
         public func handle(at index: Index<Element>) -> Store.Generational.Handle? {
             let i = Int(bitPattern: index)
             guard i >= 0, i < _slotCount, _isOccupied(i) else { return nil }
-            return Store.Generational.Handle.init(index: Ordinal(UInt(bitPattern: i)), generation: Cardinal(UInt(bitPattern: _generation(i))))
+            return Store.Generational.Handle(index: Ordinal(UInt(bitPattern: i)), generation: Cardinal(UInt(bitPattern: _generation(i))))
         }
 
         @inlinable
@@ -186,8 +186,8 @@
             let slotSize = Memory.Address.Count(_unchecked: Cardinal(UInt(slotSizeBytes)))
 
             let alignment: Memory.Alignment
-            do {
-                alignment = try Memory.Alignment.init(Cardinal(UInt(clamping: MemoryLayout<Element>.alignment)))
+            do throws(Memory.Alignment.Error) {
+                alignment = try Memory.Alignment(Cardinal(UInt(clamping: MemoryLayout<Element>.alignment)))
             } catch {
                 preconditionFailure("Natural alignment of a Swift type is a valid alignment: \(error)")
             }
@@ -196,7 +196,7 @@
             )
             let backing = Memory.Heap(byteCount: backingByteCount, alignment: alignment)
             let pool: Memory.Allocator<Memory.Heap>.Pool
-            do {
+            do throws(Memory.Pool.Error) {
                 pool = try Memory.Allocator<Memory.Heap>.Pool(
                     carving: backing,
                     slotSize: slotSize,
@@ -213,17 +213,18 @@
 
         @inlinable
         public mutating func insert(_ element: consuming Element) -> Store.Generational.Handle {
+            precondition(_count < _slotCount, "Storage.Generational.insert: every slot is occupied; reserve(minimum:) first")
             let slot: Index<Memory.Pool.Slot>
             do throws(Memory.Pool.Error) {
                 slot = try allocation.allocate()
             } catch {
-                fatalError("Storage.Generational: pool exhausted")
+                preconditionFailure("Slot bookkeeping invariant violated: \(error)")
             }
             let n = Int(bitPattern: slot)
             unsafe _ptr(at: n).initialize(to: element)
             _claim(n)
             _count &+= 1
-            return Store.Generational.Handle.init(index: Ordinal(UInt(bitPattern: n)), generation: Cardinal(UInt(bitPattern: _generation(n))))
+            return Store.Generational.Handle(index: Ordinal(UInt(bitPattern: n)), generation: Cardinal(UInt(bitPattern: _generation(n))))
         }
 
         @inlinable
@@ -233,7 +234,7 @@
             _release(handle.index)
             let slot = Index<Memory.Pool.Slot>(Ordinal(UInt(handle.index)))
 
-            do {
+            do throws(Memory.Pool.Error) {
                 try allocation.deallocate(at: slot)
             } catch {
                 preconditionFailure("Slot bookkeeping invariant violated: \(error)")
@@ -243,12 +244,138 @@
         }
     }
 
-    extension Storage.Generational: @unchecked Sendable
+    extension Storage.Generational: Sendable
     where Allocation: ~Copyable & Sendable, Element: Sendable {}
 
     extension Storage.Generational where Allocation: ~Copyable, Element: ~Copyable {
 
-        @available(*, deprecated, renamed: "Store.Generational.Handle")
-        public typealias Handle = Store.Generational.Handle
+        @inlinable
+        public mutating func removeAll() {
+            var i = 0
+            while i < _slotCount {
+                if _isOccupied(i) {
+                    unsafe _ptr(at: i).deinitialize(count: 1)
+                    _release(i)
+                    let slot = Index<Memory.Pool.Slot>(Ordinal(UInt(i)))
+
+                    do throws(Memory.Pool.Error) {
+                        try allocation.deallocate(at: slot)
+                    } catch {
+                        preconditionFailure("Slot bookkeeping invariant violated: \(error)")
+                    }
+                }
+                i &+= 1
+            }
+            _count = 0
+        }
+    }
+
+    extension Storage.Generational
+    where Allocation == Memory.Allocator<Memory.Heap>.Pool, Element: Copyable {
+
+        @inlinable
+        public borrowing func clone() -> Self {
+            var fresh = Self.create(slotCapacity: capacity)
+            var claimed = 0
+            while claimed < _slotCount {
+
+                do throws(Memory.Pool.Error) {
+                    _ = try fresh.allocation.allocate()
+                } catch {
+                    preconditionFailure("Slot bookkeeping invariant violated: \(error)")
+                }
+                claimed &+= 1
+            }
+
+            var i = 0
+            while i < _slotCount {
+                let occupied = _isOccupied(i)
+                if occupied {
+                    unsafe fresh._ptr(at: i).initialize(to: unsafe _ptr(at: i).pointee)
+                }
+                fresh._seedLedger(i, occupied: occupied, generation: _generation(i))
+                i &+= 1
+            }
+
+            var j = _slotCount
+            while j > 0 {
+                j &-= 1
+                if fresh._isOccupied(j) { continue }
+                let slot = Index<Memory.Pool.Slot>(Ordinal(UInt(j)))
+
+                do throws(Memory.Pool.Error) {
+                    try fresh.allocation.deallocate(at: slot)
+                } catch {
+                    preconditionFailure("Slot bookkeeping invariant violated: \(error)")
+                }
+            }
+            fresh._count = _count
+            return fresh
+        }
+    }
+
+    extension Storage.Generational
+    where Allocation == Memory.Allocator<Memory.Heap>.Pool, Element: ~Copyable {
+
+        @inlinable
+        public mutating func reserve(minimum slotCapacity: Tagged<Element, Cardinal>) {
+            guard slotCapacity > capacity else { return }
+            let targetCount = Int(bitPattern: slotCapacity)
+            var fresh = Self.create(slotCapacity: slotCapacity)
+
+            var claimed = 0
+            while claimed < targetCount {
+
+                do throws(Memory.Pool.Error) {
+                    _ = try fresh.allocation.allocate()
+                } catch {
+                    preconditionFailure("Slot bookkeeping invariant violated: \(error)")
+                }
+                claimed &+= 1
+            }
+
+            var i = 0
+            while i < _slotCount {
+                let occupied = _isOccupied(i)
+                if occupied {
+                    unsafe fresh._ptr(at: i).initialize(to: unsafe _ptr(at: i).move())
+                    _clearForRetire(i)
+                }
+                fresh._seedLedger(i, occupied: occupied, generation: _generation(i))
+                i &+= 1
+            }
+
+            var j = targetCount
+            while j > 0 {
+                j &-= 1
+                if j < _slotCount && fresh._isOccupied(j) { continue }
+                let slot = Index<Memory.Pool.Slot>(Ordinal(UInt(j)))
+
+                do throws(Memory.Pool.Error) {
+                    try fresh.allocation.deallocate(at: slot)
+                } catch {
+                    preconditionFailure("Slot bookkeeping invariant violated: \(error)")
+                }
+            }
+            fresh._count = _count
+            _count = 0
+
+            self = fresh
+        }
+    }
+
+    extension Storage.Generational where Allocation: ~Copyable, Element: ~Copyable {
+
+        @inlinable
+        public func forEach(_ body: (borrowing Element) -> Void) {
+            var i = 0
+            while i < _slotCount {
+                if _isOccupied(i) {
+                    let pointer = unsafe _ptr(at: i)
+                    body(unsafe pointer.pointee)
+                }
+                i &+= 1
+            }
+        }
     }
 #endif

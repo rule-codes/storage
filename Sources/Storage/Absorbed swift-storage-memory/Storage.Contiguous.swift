@@ -33,8 +33,16 @@
             }
 
             deinit {
-                _initialization.forEach { range in
+                switch _initialization {
+                case .empty:
+                    break
+
+                case .one(let range):
                     unsafe _slots(range).deinitialize()
+
+                case .two(let first, let second):
+                    unsafe _slots(first).deinitialize()
+                    unsafe _slots(second).deinitialize()
                 }
             }
         }
@@ -63,13 +71,13 @@
         /// to an integer.
         @inlinable
         package static func _number(_ slot: Index<Element>) -> Int {
-            Int(bitPattern: slot.ordinal.rawValue)
+            Int(bitPattern: slot)
         }
 
         /// A count of slots as a plain integer.
         @inlinable
         package static func _number(_ count: Index<Element>.Count) -> Int {
-            Int(bitPattern: count.underlying.rawValue)
+            Int(bitPattern: count)
         }
 
         /// How many slots the ledger counts as initialized, as a plain integer.
@@ -176,8 +184,8 @@
         @inlinable
         public init<Resource: Memory.Growable & ~Copyable>(
             minimumCapacity: Tagged<Element, Cardinal>
-        ) throws(__StorageContiguousError) where Allocation == Memory.Allocator<Resource> {
-            let capacity = Int(bitPattern: minimumCapacity.underlying.rawValue)
+        ) throws(Self.Error) where Allocation == Memory.Allocator<Resource> {
+            let capacity = Int(bitPattern: minimumCapacity)
             let (capacityInBytes, overflowed) = capacity.multipliedReportingOverflow(
                 by: MemoryLayout<Element>.stride
             )
@@ -187,8 +195,8 @@
             let byteCount = Memory.Address.Count(UInt(capacityInBytes))
 
             let alignment: Memory.Alignment
-            do {
-                alignment = try Memory.Alignment.init(Cardinal(UInt(clamping: MemoryLayout<Element>.alignment)))
+            do throws(Memory.Alignment.Error) {
+                alignment = try Memory.Alignment(Cardinal(UInt(clamping: MemoryLayout<Element>.alignment)))
             } catch {
                 preconditionFailure("Natural alignment of a Swift type is a valid alignment: \(error)")
             }
@@ -203,14 +211,22 @@
         public borrowing func copy<Resource: Memory.Growable & ~Copyable>() -> Self
         where Allocation == Memory.Allocator<Resource> {
             var out = Self.create(minimumCapacity: _capacity)
-            _initialization.forEach { range in
+            switch _initialization {
+            case .empty:
+                break
+
+            case .one(let range):
                 _ = unsafe out._slots(range).initialize(fromContentsOf: _slots(range))
+
+            case .two(let first, let second):
+                _ = unsafe out._slots(first).initialize(fromContentsOf: _slots(first))
+                _ = unsafe out._slots(second).initialize(fromContentsOf: _slots(second))
             }
             out._initialization = _initialization
             return out
         }
     }
 
-    extension Storage.Contiguous: @unchecked Sendable
+    extension Storage.Contiguous: Sendable
     where Allocation: ~Copyable & Sendable, Element: ~Copyable & Sendable {}
 #endif

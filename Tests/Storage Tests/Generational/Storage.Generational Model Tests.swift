@@ -734,7 +734,7 @@
             #expect(bRemoved == nil)
 
             var freshHandles: [Handle] = []
-            (0..<6).forEach { id in
+            for id in (0..<6) {
                 freshHandles.append(store.insert(100 + id))
             }
             for fresh in freshHandles where fresh.index == b.index {
