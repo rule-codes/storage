@@ -69,10 +69,6 @@
             _initialization = .linear(count: count.subtract.saturating(range.count))
         }
 
-        /// Moves the elements in slots `0..<count` into the same slots of `destination`, in one pass.
-        ///
-        /// Both ledgers end as if each element had left through `move(at:)` and arrived through
-        /// `initialize(at:to:)`.
         @inlinable
         public mutating func move(to destination: inout Self, count: Index<Element>.Count) {
             _ = unsafe destination._slots(first: count).moveInitialize(fromContentsOf: _slots(first: count))
@@ -83,7 +79,6 @@
 
     extension Storage.Contiguous where Allocation: Memory.Region & ~Copyable, Element: Copyable {
 
-        /// Writes `element` into every slot of a vacant storage, in one pass.
         @inlinable
         public mutating func fill(with element: borrowing Element) {
             precondition(isEmpty, "Storage.Contiguous.fill(with:): the storage must be vacant")
@@ -91,9 +86,6 @@
             _initialization = .linear(count: _capacity)
         }
 
-        /// Copies the elements in slots `0..<count` into the same slots of `destination`, in one pass.
-        ///
-        /// The destination's ledger ends as if each element had arrived through `initialize(at:to:)`.
         @inlinable
         public func copy(to destination: inout Self, count: Index<Element>.Count) {
             _ = unsafe destination._slots(first: count).initialize(fromContentsOf: _slots(first: count))

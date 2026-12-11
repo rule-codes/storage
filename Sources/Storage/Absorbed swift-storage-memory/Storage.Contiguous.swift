@@ -65,25 +65,16 @@
             return unsafe _base + offset
         }
 
-        /// A slot's number as a plain integer.
-        ///
-        /// This and `_number(_:)` for a count are the only places the storage steps from a typed slot or count
-        /// to an integer.
         @inlinable
         package static func _number(_ slot: Index<Element>) -> Int {
             Int(bitPattern: slot)
         }
 
-        /// A count of slots as a plain integer.
         @inlinable
         package static func _number(_ count: Index<Element>.Count) -> Int {
             Int(bitPattern: count)
         }
 
-        /// How many slots the ledger counts as initialized, as a plain integer.
-        ///
-        /// The single-element operations step the ledger through this and `_prefix(_:)`, so each costs a few
-        /// integer operations in an unoptimised build instead of a chain of generic calls.
         @inlinable
         package var _initialized: Int {
             switch _initialization {
@@ -103,7 +94,6 @@
             _number(range.upperBound) - _number(range.lowerBound)
         }
 
-        /// The ledger of a storage whose first `length` slots are initialized; empty when `length` is not positive.
         @inlinable
         package static func _prefix(_ length: Int) -> Store.Initialization<Element> {
             guard length > 0 else { return .empty }
@@ -117,12 +107,6 @@
             )
         }
 
-        /// The run of slots `range` covers.
-        ///
-        /// The bulk operations reach their slots through this and `_slots(first:)`, so the step from typed slots
-        /// and counts to a pointer and a length is taken here and nowhere else.
-        ///
-        /// - Precondition: a non-empty `range` lies within the capacity.
         @inlinable
         package func _slots(_ range: Swift::Range<Index<Element>>) -> UnsafeMutableBufferPointer<Element> {
             let lower = Self._number(range.lowerBound)
@@ -134,9 +118,6 @@
             return unsafe UnsafeMutableBufferPointer(start: _base + lower, count: upper - lower)
         }
 
-        /// The run of the first `count` slots.
-        ///
-        /// - Precondition: `count` does not exceed the capacity.
         @inlinable
         package func _slots(first count: Index<Element>.Count) -> UnsafeMutableBufferPointer<Element> {
             let length = Self._number(count)
