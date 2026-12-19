@@ -16,34 +16,15 @@
             internal var _capacity: Tagged<Element, Cardinal>
 
             @usableFromInline
-            internal var _initialization: Store.Initialization<Element>
-
-            @usableFromInline
             internal var allocation: Allocation
 
             @inlinable
             public init(
                 allocation: consuming Allocation,
-                capacity: Tagged<Element, Cardinal>,
-                initialization: Store.Initialization<Element> = .empty
+                capacity: Tagged<Element, Cardinal>
             ) {
                 self.allocation = allocation
                 self._capacity = capacity
-                self._initialization = initialization
-            }
-
-            deinit {
-                switch _initialization {
-                case .empty:
-                    break
-
-                case .one(let range):
-                    unsafe _slots(range).deinitialize()
-
-                case .two(let first, let second):
-                    unsafe _slots(first).deinitialize()
-                    unsafe _slots(second).deinitialize()
-                }
             }
         }
     }
@@ -76,38 +57,6 @@
         }
 
         @inlinable
-        package var _initialized: Int {
-            switch _initialization {
-            case .empty:
-                return 0
-
-            case .one(let range):
-                return Self._length(range)
-
-            case .two(let first, let second):
-                return Self._length(first) + Self._length(second)
-            }
-        }
-
-        @inlinable
-        package static func _length(_ range: Swift::Range<Index<Element>>) -> Int {
-            _number(range.upperBound) - _number(range.lowerBound)
-        }
-
-        @inlinable
-        package static func _prefix(_ length: Int) -> Store.Initialization<Element> {
-            guard length > 0 else { return .empty }
-            return unsafe .one(
-                Swift::Range(
-                    uncheckedBounds: (
-                        lower: Index<Element>(_unchecked: Ordinal(UInt(0))),
-                        upper: Index<Element>(_unchecked: Ordinal(UInt(bitPattern: length)))
-                    )
-                )
-            )
-        }
-
-        @inlinable
         package func _slots(_ range: Swift::Range<Index<Element>>) -> UnsafeMutableBufferPointer<Element> {
             let lower = Self._number(range.lowerBound)
             let upper = Self._number(range.upperBound)
@@ -133,18 +82,6 @@
 
         @inlinable
         public var capacity: Tagged<Element, Cardinal> { _capacity }
-
-        @inlinable
-        public var count: Tagged<Element, Cardinal> { _initialization.count }
-
-        @inlinable
-        public var isEmpty: Bool { _initialization.isEmpty }
-
-        @inlinable
-        public var initialization: Store.Initialization<Element> {
-            get { _initialization }
-            set { _initialization = newValue }
-        }
     }
 
     extension Storage.Contiguous where Allocation: ~Copyable, Element: ~Copyable {
@@ -189,21 +126,14 @@
     extension Storage.Contiguous where Allocation: ~Copyable, Element: Copyable {
 
         @inlinable
-        public borrowing func copy<Resource: Memory.Growable & ~Copyable>() -> Self
+        public borrowing func copy<Resource: Memory.Growable & ~Copyable>(
+            _ initialization: Store.Initialization<Element>
+        ) -> Self
         where Allocation == Memory.Allocator<Resource> {
-            var out = Self.create(minimumCapacity: _capacity)
-            switch _initialization {
-            case .empty:
-                break
-
-            case .one(let range):
+            let out = Self.create(minimumCapacity: _capacity)
+            initialization.forEach { range in
                 _ = unsafe out._slots(range).initialize(fromContentsOf: _slots(range))
-
-            case .two(let first, let second):
-                _ = unsafe out._slots(first).initialize(fromContentsOf: _slots(first))
-                _ = unsafe out._slots(second).initialize(fromContentsOf: _slots(second))
             }
-            out._initialization = _initialization
             return out
         }
     }

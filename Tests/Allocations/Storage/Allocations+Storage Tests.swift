@@ -28,23 +28,6 @@
         }
 
         @Test
-        func `Contiguous count by hand`() {
-            Self.record("Storage.Contiguous.count", expected: 0) { Benchmark.consume(Self.dense.count) }
-        }
-
-        @Test
-        func `Contiguous isEmpty by hand`() {
-            Self.record("Storage.Contiguous.isEmpty", expected: 0) { Benchmark.consume(Self.dense.isEmpty) }
-        }
-
-        @Test
-        func `Contiguous initialization by hand`() {
-            Self.record("Storage.Contiguous.initialization", expected: 0) {
-                Benchmark.consume(Self.dense.initialization.count)
-            }
-        }
-
-        @Test
         func `Contiguous create by hand`() {
             Self.record("Storage.Contiguous.create(minimumCapacity:)", expected: 1) {
                 let made = Dense.create(minimumCapacity: 4)
@@ -66,7 +49,7 @@
 
         @Test
         func `Contiguous init allocation by hand`() {
-            Self.record("Storage.Contiguous.init(allocation:capacity:initialization:)", expected: 1) {
+            Self.record("Storage.Contiguous.init(allocation:capacity:)", expected: 1) {
                 let heap = Memory.Heap(byteCount: 32, alignment: .`8`)
                 let made = Dense(allocation: Memory.Allocator(heap), capacity: 4)
                 Benchmark.consume(made.capacity)
@@ -75,8 +58,8 @@
 
         @Test
         func `Contiguous copy by hand`() {
-            Self.record("Storage.Contiguous.copy()", expected: 1) {
-                let made = Self.dense.copy()
+            Self.record("Storage.Contiguous.copy(_:)", expected: 1) {
+                let made = Self.dense.copy(.empty)
                 Benchmark.consume(made.capacity)
             }
         }
@@ -151,21 +134,17 @@
 
         @Test
         func `Contiguous append adding capacity by hand`() {
-            Self.record("Storage.Contiguous.append(addingCapacity:initializingWith:)", expected: 0) {
-                Self.dense.append(addingCapacity: 1) { output in output.append(9) }
+            Self.record("Storage.Contiguous.append(count:addingCapacity:initializingWith:)", expected: 0) {
+                var count: Tagged<Int, Cardinal> = .zero
+                Self.dense.append(count: &count, addingCapacity: 1) { output in output.append(9) }
                 Self.dense.deinitialize(at: 0)
             }
         }
 
         @Test
         func `Contiguous span by hand`() {
-            Self.record("Storage.Contiguous.span", expected: 0) { Benchmark.consume(Self.dense.span.count) }
-        }
-
-        @Test
-        func `Contiguous mutable span by hand`() {
-            Self.record("Storage.Contiguous.mutableSpan", expected: 0) {
-                Benchmark.consume(Self.dense.mutableSpan.count)
+            Self.record("Storage.Contiguous.span(count:)", expected: 0) {
+                Benchmark.consume(Self.dense.span(count: 0).count)
             }
         }
 
@@ -177,9 +156,10 @@
         }
 
         @Test
-        func `Contiguous output by hand`() {
-            Self.record("Storage.Contiguous.output", expected: 0) {
-                Self.dense.output.append(10)
+        func `Contiguous edit by hand`() {
+            Self.record("Storage.Contiguous.edit(count:_:)", expected: 0) {
+                var count: Tagged<Int, Cardinal> = .zero
+                Self.dense.edit(count: &count) { output in output.append(10) }
                 Self.dense.deinitialize(at: 0)
             }
         }

@@ -64,9 +64,7 @@
             func `throwing creation succeeds for a valid capacity`() throws {
                 let s = try DenseStorage<Int>(minimumCapacity: Tagged<Int, Cardinal>(4))
                 let cap = s.capacity
-                let empty = s.isEmpty
                 #expect(cap == Tagged<Int, Cardinal>(4))
-                #expect(empty)
             }
 
             @Test
@@ -79,18 +77,6 @@
             }
 
             @Test
-            func `create reports capacity count empty`() {
-                Probe.reset()
-                let s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(4))
-                let cap = s.capacity
-                let cnt = s.count
-                let empty = s.isEmpty
-                #expect(cap == Tagged<Int, Cardinal>(4))
-                #expect(cnt == .zero)
-                #expect(empty)
-            }
-
-            @Test
             func `initialize subscript mutate move`() {
                 Probe.reset()
                 var s = DenseStorage<Item>.create(minimumCapacity: Tagged<Item, Cardinal>(4))
@@ -100,8 +86,6 @@
                 s[0].bump()
                 let v0b = s[0].value
                 #expect(v0b == 71)
-                let cnt = s.count
-                #expect(cnt == Tagged<Item, Cardinal>(1))
                 let moved = s.move(at: 0)
                 let mv = moved.value
                 let dEmpty = Probe.destroyed.isEmpty
@@ -113,19 +97,22 @@
             }
 
             @Test
-            func `span projects initialized prefix`() {
+            func `span projects the first count slots`() {
                 Probe.reset()
                 var s = DenseStorage<Item>.create(minimumCapacity: Tagged<Item, Cardinal>(4))
                 s.initialize(at: 0, to: Item(1, value: 10))
                 s.initialize(at: 1, to: Item(2, value: 20))
                 s.initialize(at: 2, to: Item(3, value: 30))
-                let sp = s.span
-                let spc = sp.count
-                let v0 = sp[0].value
-                let v2 = sp[2].value
-                #expect(spc == 3)
-                #expect(v0 == 10)
-                #expect(v2 == 30)
+                do {
+                    let sp = s.span(count: Tagged<Item, Cardinal>(3))
+                    let spc = sp.count
+                    let v0 = sp[0].value
+                    let v2 = sp[2].value
+                    #expect(spc == 3)
+                    #expect(v0 == 10)
+                    #expect(v2 == 30)
+                }
+                s.deinitialize(range: 0..<3)
             }
 
             @Test
@@ -135,7 +122,7 @@
                 s.initialize(at: 0, to: Item(1, value: 10))
                 s.initialize(at: 1, to: Item(2, value: 20))
                 do {
-                    let ms = s.mutableSpan
+                    let ms = s.mutableSpan(count: Tagged<Item, Cardinal>(2))
                     ms[0].value = 111
                     ms[1].bump()
                 }
@@ -143,20 +130,29 @@
                 let v1 = s[1].value
                 #expect(v0 == 111)
                 #expect(v1 == 21)
+                s.deinitialize(range: 0..<2)
             }
 
             @Test
-            func `output append commits ledger`() {
+            func `edit commits the count the output ends with`() {
                 Probe.reset()
                 var s = DenseStorage<Item>.create(minimumCapacity: Tagged<Item, Cardinal>(4))
-                s.output.append(Item(1, value: 100))
-                s.output.append(Item(2, value: 200))
-                let cnt = s.count
+                var count: Tagged<Item, Cardinal> = .zero
+                s.edit(count: &count) { output in
+                    output.append(Item(1, value: 100))
+                    output.append(Item(2, value: 200))
+                }
                 let v0 = s[0].value
                 let v1 = s[1].value
-                #expect(cnt == Tagged<Item, Cardinal>(2))
+                #expect(count == Tagged<Item, Cardinal>(2))
                 #expect(v0 == 100)
                 #expect(v1 == 200)
+                s.edit(count: &count) { output in
+                    _ = output.removeLast()
+                }
+                #expect(count == Tagged<Item, Cardinal>(1))
+                #expect(Probe.destroyed == [2])
+                s.deinitialize(range: 0..<1)
             }
 
             @Test
@@ -164,33 +160,33 @@
                 Probe.reset()
                 var s = DenseStorage<Item>.create(minimumCapacity: Tagged<Item, Cardinal>(4))
                 s.initialize(at: 0, to: Item(1, value: 10))
+                var count: Tagged<Item, Cardinal> = .one
                 var seenCapacity = -1
                 var seenIsFull = false
-                s.append(addingCapacity: Tagged<Item, Cardinal>(2)) { span in
+                s.append(count: &count, addingCapacity: Tagged<Item, Cardinal>(2)) { span in
                     seenCapacity = span.capacity
                     span.append(Item(2, value: 20))
                     span.append(Item(3, value: 30))
                     seenIsFull = span.isFull
                 }
-                let cnt = s.count
                 let v1 = s[1].value
                 let v2 = s[2].value
                 #expect(seenCapacity == 2)
                 #expect(seenIsFull)
-                #expect(cnt == Tagged<Item, Cardinal>(3))
+                #expect(count == Tagged<Item, Cardinal>(3))
                 #expect(v1 == 20)
                 #expect(v2 == 30)
 
                 var zeroCapacity = -1
                 var zeroIsFull = false
-                s.append(addingCapacity: .zero) { span in
+                s.append(count: &count, addingCapacity: .zero) { span in
                     zeroCapacity = span.capacity
                     zeroIsFull = span.isFull
                 }
-                let cntAfterZero = s.count
                 #expect(zeroCapacity == 0)
                 #expect(zeroIsFull)
-                #expect(cntAfterZero == Tagged<Item, Cardinal>(3))
+                #expect(count == Tagged<Item, Cardinal>(3))
+                s.deinitialize(range: 0..<3)
             }
 
             @Test
@@ -198,9 +194,11 @@
                 Probe.reset()
                 enum Deliberate: Swift::Error { case thrown }
                 var s = DenseStorage<Item>.create(minimumCapacity: Tagged<Item, Cardinal>(4))
+                var count: Tagged<Item, Cardinal> = .zero
                 var didThrow = false
                 do {
                     try s.append(
+                        count: &count,
                         addingCapacity: Tagged<Item, Cardinal>(3)
                     ) { span throws(Deliberate) in
                         span.append(Item(1, value: 10))
@@ -209,59 +207,32 @@
                 } catch {
                     didThrow = true
                 }
-                let cnt = s.count
                 let v0 = s[0].value
                 #expect(didThrow)
-                #expect(cnt == Tagged<Item, Cardinal>(1))
-                #expect(v0 == 10)
-            }
-
-            @Test
-            func `deinitialize range destroys each element of the tail once and shortens the ledger`() {
-                Probe.reset()
-                do {
-                    var s = DenseStorage<Item>.create(minimumCapacity: Tagged<Item, Cardinal>(8))
-                    s.initialize(at: 0, to: Item(1))
-                    s.initialize(at: 1, to: Item(2))
-                    s.initialize(at: 2, to: Item(3))
-                    s.initialize(at: 3, to: Item(4))
-                    s.initialize(at: 4, to: Item(5))
-
-                    s.deinitialize(range: Index<Item>(_unchecked: Ordinal(2))..<Index<Item>(_unchecked: Ordinal(5)))
-
-                    let destroyedByRange = Probe.destroyedSorted
-                    #expect(destroyedByRange == [3, 4, 5])
-                    let count = s.count
-                    #expect(count == Tagged<Item, Cardinal>(2))
-                    let ledger = s.initialization
-                    #expect(ledger == .linear(count: 2))
-                    let first = s[0].id
-                    let second = s[1].id
-                    #expect(first == 1)
-                    #expect(second == 2)
-                }
-                let destroyedInAll = Probe.destroyedSorted
-                #expect(destroyedInAll == [1, 2, 3, 4, 5])
-            }
-
-            @Test
-            func `deinitialize range over the whole prefix leaves the storage vacant and reusable`() {
-                Probe.reset()
-                var s = DenseStorage<Item>.create(minimumCapacity: Tagged<Item, Cardinal>(4))
-                s.initialize(at: 0, to: Item(1))
-                s.initialize(at: 1, to: Item(2))
-
-                s.deinitialize(range: Index<Item>(_unchecked: Ordinal(0))..<Index<Item>(_unchecked: Ordinal(2)))
-
-                let destroyed = Probe.destroyedSorted
-                #expect(destroyed == [1, 2])
-                let isEmpty = s.isEmpty
-                #expect(isEmpty)
-
-                s.initialize(at: 0, to: Item(3))
-                let count = s.count
                 #expect(count == Tagged<Item, Cardinal>(1))
-                _ = s.move(at: 0)
+                #expect(v0 == 10)
+                s.deinitialize(range: 0..<1)
+            }
+
+            @Test
+            func `deinitialize range destroys each element of any range once`() {
+                Probe.reset()
+                var s = DenseStorage<Item>.create(minimumCapacity: Tagged<Item, Cardinal>(8))
+                for id in 1...5 {
+                    s.initialize(at: Index<Item>(_unchecked: Ordinal(UInt(id - 1))), to: Item(id))
+                }
+
+                s.deinitialize(range: Index<Item>(_unchecked: Ordinal(1))..<Index<Item>(_unchecked: Ordinal(3)))
+
+                #expect(Probe.destroyedSorted == [2, 3])
+                let first = s[0].id
+                let fourth = s[3].id
+                #expect(first == 1)
+                #expect(fourth == 4)
+
+                s.deinitialize(at: 0)
+                s.deinitialize(range: Index<Item>(_unchecked: Ordinal(3))..<Index<Item>(_unchecked: Ordinal(5)))
+                #expect(Probe.destroyedSorted == [1, 2, 3, 4, 5])
             }
 
             @Test
@@ -272,181 +243,90 @@
 
                 s.deinitialize(range: Index<Item>(_unchecked: Ordinal(1))..<Index<Item>(_unchecked: Ordinal(1)))
 
-                let destroyed = Probe.destroyed
-                #expect(destroyed == [])
-                let count = s.count
-                #expect(count == Tagged<Item, Cardinal>(1))
+                #expect(Probe.destroyed == [])
                 _ = s.move(at: 0)
             }
 
             @Test
-            func `fill shares one element among every slot and destroys it once`() {
+            func `fill shares one element among every slot`() {
                 Probe.reset()
-                do {
-                    var s = DenseStorage<Item>.create(minimumCapacity: Tagged<Item, Cardinal>(3))
+                var s = DenseStorage<Item>.create(minimumCapacity: Tagged<Item, Cardinal>(3))
 
-                    s.fill(with: Item(1))
+                s.fill(with: Item(1))
 
-                    let ledger = s.initialization
-                    #expect(ledger == .linear(count: 3))
-                    let sharesOneElement = s[0] === s[1] && s[1] === s[2]
-                    #expect(sharesOneElement)
-                    let destroyedByFilling = Probe.destroyed
-                    #expect(destroyedByFilling == [])
-                }
-                let destroyedInAll = Probe.destroyed
-                #expect(destroyedInAll == [1])
+                let sharesOneElement = s[0] === s[1] && s[1] === s[2]
+                #expect(sharesOneElement)
+                #expect(Probe.destroyed == [])
+                s.deinitialize(range: 0..<3)
+                #expect(Probe.destroyed == [1])
             }
 
             @Test
-            func `fill writes the element into every slot of a vacant storage`() {
+            func `fill writes the element into every slot`() {
                 var s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(5))
 
                 s.fill(with: 7)
 
-                let ledger = s.initialization
-                #expect(ledger == .linear(count: 5))
                 let values = [s[0], s[1], s[2], s[3], s[4]]
                 #expect(values == [7, 7, 7, 7, 7])
             }
 
             @Test
-            func `fill of a storage without capacity writes nothing`() {
-                var s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(0))
+            func `copy to another storage copies the leading slots and leaves the source whole`() {
+                Probe.reset()
+                var source = DenseStorage<Item>.create(minimumCapacity: Tagged<Item, Cardinal>(4))
+                source.initialize(at: 0, to: Item(1))
+                source.initialize(at: 1, to: Item(2))
+                source.initialize(at: 2, to: Item(3))
+                var destination = DenseStorage<Item>.create(minimumCapacity: Tagged<Item, Cardinal>(8))
 
-                s.fill(with: 7)
+                source.copy(to: &destination, count: 2)
 
-                let isEmpty = s.isEmpty
-                #expect(isEmpty)
+                let ids = [destination[0].id, destination[1].id]
+                #expect(ids == [1, 2])
+                let sharesTheElements = destination[0] === source[0] && destination[1] === source[1]
+                #expect(sharesTheElements)
+                destination.deinitialize(range: 0..<2)
+                #expect(Probe.destroyed == [])
+                source.deinitialize(range: 0..<3)
+                #expect(Probe.destroyedSorted == [1, 2, 3])
             }
 
             @Test
-            func `copy to another storage copies the leading slots and leaves the source whole`() {
+            func `move to another storage carries the leading slots across`() {
                 Probe.reset()
+                var destination = DenseStorage<Item>.create(minimumCapacity: Tagged<Item, Cardinal>(8))
                 do {
                     var source = DenseStorage<Item>.create(minimumCapacity: Tagged<Item, Cardinal>(4))
                     source.initialize(at: 0, to: Item(1))
                     source.initialize(at: 1, to: Item(2))
                     source.initialize(at: 2, to: Item(3))
-                    do {
-                        var destination = DenseStorage<Item>.create(minimumCapacity: Tagged<Item, Cardinal>(8))
 
-                        source.copy(to: &destination, count: 2)
-
-                        let ledger = destination.initialization
-                        #expect(ledger == .linear(count: 2))
-                        let ids = [destination[0].id, destination[1].id]
-                        #expect(ids == [1, 2])
-                        let sharesTheElements = destination[0] === source[0] && destination[1] === source[1]
-                        #expect(sharesTheElements)
-                    }
-                    let destroyedWithTheCopy = Probe.destroyed
-                    #expect(destroyedWithTheCopy == [])
-                    let sourceLedger = source.initialization
-                    #expect(sourceLedger == .linear(count: 3))
+                    source.move(to: &destination, count: 3)
                 }
-                let destroyedInAll = Probe.destroyedSorted
-                #expect(destroyedInAll == [1, 2, 3])
+                #expect(Probe.destroyed == [])
+                let ids = [destination[0].id, destination[1].id, destination[2].id]
+                #expect(ids == [1, 2, 3])
+                destination.deinitialize(range: 0..<3)
+                #expect(Probe.destroyedSorted == [1, 2, 3])
             }
 
             @Test
-            func `move to another storage carries the leading slots across and leaves the source vacant`() {
+            func `teardown destroys no element, as the storage keeps no ledger`() {
                 Probe.reset()
+                let item = Item(1)
                 do {
-                    var destination = DenseStorage<Item>.create(minimumCapacity: Tagged<Item, Cardinal>(8))
-                    do {
-                        var source = DenseStorage<Item>.create(minimumCapacity: Tagged<Item, Cardinal>(4))
-                        source.initialize(at: 0, to: Item(1))
-                        source.initialize(at: 1, to: Item(2))
-                        source.initialize(at: 2, to: Item(3))
-
-                        source.move(to: &destination, count: 3)
-
-                        let sourceIsEmpty = source.isEmpty
-                        #expect(sourceIsEmpty)
-                    }
-                    let destroyedWithTheSource = Probe.destroyed
-                    #expect(destroyedWithTheSource == [])
-                    let ledger = destination.initialization
-                    #expect(ledger == .linear(count: 3))
-                    let ids = [destination[0].id, destination[1].id, destination[2].id]
-                    #expect(ids == [1, 2, 3])
+                    var s = DenseStorage<Item>.create(minimumCapacity: Tagged<Item, Cardinal>(2))
+                    s.initialize(at: 0, to: item)
+                    s.initialize(at: 1, to: item)
+                    s.deinitialize(at: 1)
                 }
-                let destroyedInAll = Probe.destroyedSorted
-                #expect(destroyedInAll == [1, 2, 3])
+                #expect(Probe.destroyed == [])
+                #expect(item.id == 1)
             }
 
             @Test
-            func `teardown destroys live prefix once`() {
-                Probe.reset()
-                do {
-                    var s = DenseStorage<Item>.create(minimumCapacity: Tagged<Item, Cardinal>(8))
-                    s.initialize(at: 0, to: Item(1))
-                    s.initialize(at: 1, to: Item(2))
-                    s.initialize(at: 2, to: Item(3))
-                }
-                let ds = Probe.destroyedSorted
-                #expect(ds == [1, 2, 3])
-            }
-
-            @Test
-            func
-                `_isValidPrefixTailRemoval accepts only the tail on a prefix-shaped ledger (F-004 regression)`()
-            {
-
-                Probe.reset()
-                var s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(4))
-                s.initialize(at: 0, to: 10)
-                s.initialize(at: 1, to: 11)
-                s.initialize(at: 2, to: 12)
-
-                let tail = Index<Int>(_unchecked: Ordinal(2))..<Index<Int>(_unchecked: Ordinal(3))
-                let notTail0 = Index<Int>(_unchecked: Ordinal(0))..<Index<Int>(_unchecked: Ordinal(1))
-                let notTail1 = Index<Int>(_unchecked: Ordinal(1))..<Index<Int>(_unchecked: Ordinal(2))
-                let tailIsValid = s._isValidPrefixTailRemoval(range: tail)
-                let notTail0IsValid = s._isValidPrefixTailRemoval(range: notTail0)
-                let notTail1IsValid = s._isValidPrefixTailRemoval(range: notTail1)
-                #expect(tailIsValid)
-                #expect(!notTail0IsValid)
-                #expect(!notTail1IsValid)
-
-                s.initialization = .two(
-                    first: Index<Int>(_unchecked: Ordinal(2))..<Index<Int>(_unchecked: Ordinal(3)),
-                    second: Index<Int>(_unchecked: Ordinal(0))..<Index<Int>(_unchecked: Ordinal(1))
-                )
-                let notTail0IsValidWhenWrapped = s._isValidPrefixTailRemoval(range: notTail0)
-                #expect(notTail0IsValidWhenWrapped)
-
-                s.initialization = .linear(count: 3)
-                _ = s.move(at: 2)
-                _ = s.move(at: 1)
-                _ = s.move(at: 0)
-            }
-
-            @Test
-            func `copy deep copies live prefix`() {
-                Probe.reset()
-                var s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(4))
-                s.initialize(at: 0, to: 7)
-                s.initialize(at: 1, to: 8)
-                let dup = s.copy()
-                s[0] = 99
-                let dup0 = dup[0]
-                let dup1 = dup[1]
-                let dupCount = dup.count
-                let src0 = s[0]
-                #expect(dup0 == 7)
-                #expect(dup1 == 8)
-                #expect(dupCount == Tagged<Int, Cardinal>(2))
-                #expect(src0 == 99)
-            }
-
-            @Test
-            func
-                `copy preserves a non-prefix ledger shape (F-002 regression: Buffer.Ring-style wrapped occupancy)`()
-            {
-
-                Probe.reset()
+            func `copy deep copies the ranges of the ledger it is given`() {
                 var s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(6))
                 for i in (0..<6) {
                     s.initialize(at: Index<Int>(_unchecked: Ordinal(UInt(i))), to: i)
@@ -455,12 +335,8 @@
                     first: Index<Int>(_unchecked: Ordinal(4))..<Index<Int>(_unchecked: Ordinal(6)),
                     second: Index<Int>(_unchecked: Ordinal(0))..<Index<Int>(_unchecked: Ordinal(2))
                 )
-                s.initialization = wrapped
-                let dup = s.copy()
-                let dupInitialization = dup.initialization
-                let dupCount = dup.count
-                #expect(dupInitialization == wrapped)
-                #expect(dupCount == Tagged<Int, Cardinal>(4))
+                var dup = s.copy(wrapped)
+                s[Index<Int>(_unchecked: Ordinal(0))] = 99
                 let dup4 = dup[Index<Int>(_unchecked: Ordinal(4))]
                 let dup5 = dup[Index<Int>(_unchecked: Ordinal(5))]
                 let dup0 = dup[Index<Int>(_unchecked: Ordinal(0))]
@@ -469,6 +345,7 @@
                 #expect(dup5 == 5)
                 #expect(dup0 == 0)
                 #expect(dup1 == 1)
+                dup.deinitialize(range: Index<Int>(_unchecked: Ordinal(0))..<Index<Int>(_unchecked: Ordinal(2)))
             }
         }
     }
@@ -520,8 +397,15 @@
             func `move traps on a slot outside the capacity`() async {
                 await #expect(processExitsWith: .failure) {
                     var s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(2))
-                    s.initialization = .linear(count: 2)
                     _ = s.move(at: Index<Int>(_unchecked: Ordinal(2)))
+                }
+            }
+
+            @Test
+            func `span with a count beyond the capacity traps`() async {
+                await #expect(processExitsWith: .failure) {
+                    let s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(2))
+                    _ = s.span(count: Tagged<Int, Cardinal>(3)).count
                 }
             }
 
@@ -537,17 +421,7 @@
             func `deinitialize range traps on a range outside the capacity`() async {
                 await #expect(processExitsWith: .failure) {
                     var s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(2))
-                    s.initialization = .linear(count: 4)
                     s.deinitialize(range: Index<Int>(_unchecked: Ordinal(2))..<Index<Int>(_unchecked: Ordinal(4)))
-                }
-            }
-
-            @Test
-            func `fill traps on a storage that is not vacant`() async {
-                await #expect(processExitsWith: .failure) {
-                    var s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(2))
-                    s.initialize(at: 0, to: 1)
-                    s.fill(with: 7)
                 }
             }
 
@@ -558,7 +432,6 @@
                     source.fill(with: 7)
                     var destination = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(2))
                     source.copy(to: &destination, count: Tagged<Int, Cardinal>(3))
-                    destination.initialization = .empty
                 }
             }
 
@@ -569,101 +442,7 @@
                     source.fill(with: 7)
                     var destination = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(2))
                     source.move(to: &destination, count: Tagged<Int, Cardinal>(3))
-                    destination.initialization = .empty
                 }
-            }
-
-            @Test
-            func `span traps on a wrapped ledger`() async {
-                await #expect(processExitsWith: .failure) {
-                    var s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(4))
-                    s.initialize(at: 0, to: 0)
-                    s.initialize(at: 1, to: 1)
-                    s.initialize(at: 2, to: 2)
-                    s.initialize(at: 3, to: 3)
-                    s.initialization = .two(
-                        first: Index<Int>(_unchecked: Ordinal(3))..<Index<Int>(_unchecked: Ordinal(4)),
-                        second: Index<Int>(_unchecked: Ordinal(0))..<Index<Int>(_unchecked: Ordinal(1))
-                    )
-                    _ = s.span.count
-                }
-            }
-
-            @Test
-            func `deinitialize traps on a slot that is not the ledger's tail`() async {
-                await #expect(processExitsWith: .failure) {
-                    var s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(4))
-                    s.initialize(at: 0, to: 0)
-                    s.initialize(at: 1, to: 1)
-                    s.deinitialize(at: 0)
-                }
-            }
-        }
-    }
-    extension `Storage.Contiguous Tests` {
-        @Suite
-        struct `Storage Contiguous Ledger Step Tests` {
-
-            @Test
-            func `each initialize adds one slot to the ledger and each move takes one away`() {
-                var s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(5))
-                var grown: [Store.Initialization<Int>] = []
-                for slot in (0..<5) {
-                    s.initialize(at: Index<Int>(_unchecked: Ordinal(UInt(slot))), to: slot)
-                    grown.append(s.initialization)
-                }
-                #expect(grown == (1...5).map { .linear(count: Tagged<Int, Cardinal>(UInt($0))) })
-
-                var shrunk: [Store.Initialization<Int>] = []
-                var moved: [Int] = []
-                for slot in (0..<5).reversed() {
-                    moved.append(s.move(at: Index<Int>(_unchecked: Ordinal(UInt(slot)))))
-                    shrunk.append(s.initialization)
-                }
-                #expect(moved == [4, 3, 2, 1, 0])
-                #expect(shrunk == (0..<5).reversed().map { .linear(count: Tagged<Int, Cardinal>(UInt($0))) })
-                #expect(s.initialization == .empty)
-            }
-
-            @Test
-            func `a move out of a storage whose ledger is empty leaves the ledger empty`() {
-                var s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(2))
-                s.initialize(at: 0, to: 9)
-                s.initialization = .empty
-
-                let moved = s.move(at: 0)
-
-                #expect(moved == 9)
-                #expect(s.initialization == .empty)
-            }
-
-            @Test
-            func `initialize on a ledger of two ranges counts the slots of both`() {
-                var s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(4))
-                s.initialize(at: 0, to: 0)
-                s.initialize(at: 1, to: 1)
-                s.initialize(at: 2, to: 2)
-                s.initialization = .two(
-                    first: Index<Int>(_unchecked: Ordinal(2))..<Index<Int>(_unchecked: Ordinal(3)),
-                    second: Index<Int>(_unchecked: Ordinal(0))..<Index<Int>(_unchecked: Ordinal(1))
-                )
-
-                s.initialize(at: 1, to: 1)
-
-                #expect(s.initialization == .linear(count: Tagged<Int, Cardinal>(3)))
-            }
-
-            @Test
-            func `a move on a ledger whose range does not start at the first slot counts only that range`() {
-                var s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(4))
-                for slot in (0..<4) {
-                    s.initialize(at: Index<Int>(_unchecked: Ordinal(UInt(slot))), to: slot)
-                }
-                s.initialization = .one(Index<Int>(_unchecked: Ordinal(2))..<Index<Int>(_unchecked: Ordinal(4)))
-
-                _ = s.move(at: 3)
-
-                #expect(s.initialization == .linear(count: Tagged<Int, Cardinal>(1)))
             }
         }
     }
@@ -704,39 +483,39 @@
         store.deinitialize(range: range)
     }
 
+    private func spanThroughTheProtocol<S: Store.Contiguous.`Protocol` & ~Copyable>(
+        _ store: borrowing S,
+        count: Index<S.Element>.Count
+    ) -> Int {
+        store.span(count: count).count
+    }
+
     extension `Storage.Contiguous Tests` {
-        @Suite
+        @Suite(.serialized)
         struct `Storage Contiguous Protocol Dispatch Tests` {
 
             @Test
-            func `generic code deinitializing the ledger's tail empties those slots and shortens the ledger`() {
-                var s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(4))
-                for slot in (0..<4) {
-                    s.initialize(at: Index<Int>(_unchecked: Ordinal(UInt(slot))), to: slot)
+            func `generic code deinitializes a range that is not the tail`() {
+                Probe.reset()
+                var s = DenseStorage<Item>.create(minimumCapacity: Tagged<Item, Cardinal>(4))
+                for id in 1...4 {
+                    s.initialize(at: Index<Item>(_unchecked: Ordinal(UInt(id - 1))), to: Item(id))
                 }
 
                 deinitializeThroughTheProtocol(
                     &s,
-                    range: Index<Int>(_unchecked: Ordinal(1))..<Index<Int>(_unchecked: Ordinal(4))
+                    range: Index<Item>(_unchecked: Ordinal(0))..<Index<Item>(_unchecked: Ordinal(2))
                 )
 
-                #expect(s.initialization == .linear(count: Tagged<Int, Cardinal>(1)))
+                #expect(Probe.destroyedSorted == [1, 2])
+                s.deinitialize(range: Index<Item>(_unchecked: Ordinal(2))..<Index<Item>(_unchecked: Ordinal(4)))
             }
 
             @Test
-            func `generic code reaches the storage's own range deinitialization, which traps on a range that is not the tail`()
-                async
-            {
-                await #expect(processExitsWith: .failure) {
-                    var s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(4))
-                    for slot in (0..<4) {
-                        s.initialize(at: Index<Int>(_unchecked: Ordinal(UInt(slot))), to: slot)
-                    }
-                    deinitializeThroughTheProtocol(
-                        &s,
-                        range: Index<Int>(_unchecked: Ordinal(0))..<Index<Int>(_unchecked: Ordinal(2))
-                    )
-                }
+            func `generic code reads the span of the first count slots`() {
+                var s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(4))
+                s.fill(with: 1)
+                #expect(spanThroughTheProtocol(s, count: Tagged<Int, Cardinal>(3)) == 3)
             }
         }
     }
