@@ -143,7 +143,7 @@
         @Suite
         struct `Generational Trap Tests` {
 
-            @Test
+            @Test(.timeLimit(.minutes(1)))
             func `insert traps when every slot is full`() async {
                 await #expect(processExitsWith: .failure) {
                     var s = Slots<Int>.create(slotCapacity: typedCount(2))
@@ -153,7 +153,7 @@
                 }
             }
 
-            @Test
+            @Test(.timeLimit(.minutes(1)))
             func `initialize traps at a slot other than the pool's next one`() async {
                 await #expect(processExitsWith: .failure) {
                     var s = Slots<Int>.create(slotCapacity: typedCount(4))

@@ -67,7 +67,7 @@
                 #expect(cap == Tagged<Int, Cardinal>(4))
             }
 
-            @Test
+            @Test(.timeLimit(.minutes(1)))
             func `create traps on byte-count overflow instead of overflowing arithmetic`() async {
                 await #expect(processExitsWith: .failure) {
                     _ = DenseStorage<Int64>.create(
@@ -377,7 +377,7 @@
         @Suite
         struct `Storage Contiguous Precondition Tests` {
 
-            @Test
+            @Test(.timeLimit(.minutes(1)))
             func `subscript traps on a slot outside the capacity`() async {
                 await #expect(processExitsWith: .failure) {
                     let s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(2))
@@ -385,7 +385,7 @@
                 }
             }
 
-            @Test
+            @Test(.timeLimit(.minutes(1)))
             func `initialize traps on a slot outside the capacity`() async {
                 await #expect(processExitsWith: .failure) {
                     var s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(2))
@@ -393,7 +393,7 @@
                 }
             }
 
-            @Test
+            @Test(.timeLimit(.minutes(1)))
             func `move traps on a slot outside the capacity`() async {
                 await #expect(processExitsWith: .failure) {
                     var s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(2))
@@ -401,7 +401,7 @@
                 }
             }
 
-            @Test
+            @Test(.timeLimit(.minutes(1)))
             func `span with a count beyond the capacity traps`() async {
                 await #expect(processExitsWith: .failure) {
                     let s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(2))
@@ -409,7 +409,7 @@
                 }
             }
 
-            @Test
+            @Test(.timeLimit(.minutes(1)))
             func `mutable span with a count beyond the capacity traps`() async {
                 await #expect(processExitsWith: .failure) {
                     var s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(2))
@@ -417,7 +417,7 @@
                 }
             }
 
-            @Test
+            @Test(.timeLimit(.minutes(1)))
             func `deinitialize range traps on a range outside the capacity`() async {
                 await #expect(processExitsWith: .failure) {
                     var s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(2))
@@ -425,7 +425,7 @@
                 }
             }
 
-            @Test
+            @Test(.timeLimit(.minutes(1)))
             func `copy to a storage too small for the count traps`() async {
                 await #expect(processExitsWith: .failure) {
                     var source = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(4))
@@ -435,7 +435,7 @@
                 }
             }
 
-            @Test
+            @Test(.timeLimit(.minutes(1)))
             func `move to a storage too small for the count traps`() async {
                 await #expect(processExitsWith: .failure) {
                     var source = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(4))
@@ -459,7 +459,7 @@
                 #expect(last == 11)
             }
 
-            @Test
+            @Test(.timeLimit(.minutes(1)))
             func `subscript traps on a slot number too large for a signed integer`() async {
                 await #expect(processExitsWith: .failure) {
                     let s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(2))
@@ -467,7 +467,7 @@
                 }
             }
 
-            @Test
+            @Test(.timeLimit(.minutes(1)))
             func `a storage without capacity traps on its first slot`() async {
                 await #expect(processExitsWith: .failure) {
                     let s = DenseStorage<Int>.create(minimumCapacity: Tagged<Int, Cardinal>(0))
