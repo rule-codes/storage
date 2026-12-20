@@ -234,9 +234,15 @@
         }
 
         @Test
-        func `Generational subscript by hand`() {
-            Self.record("Storage.Generational.subscript(_:)", expected: 0) {
+        func `Generational subscript handle by hand`() {
+            Self.record("Storage.Generational.subscript(_: Store.Generational.Handle)", expected: 0) {
                 Benchmark.consume(Self.slots[Self.held])
+            }
+        }
+
+        @Test
+        func `Generational subscript slot by hand`() {
+            Self.record("Storage.Generational.subscript(_: Index<Element>)", expected: 0) {
                 Benchmark.consume(Self.slots[0 as Index<Int>])
             }
         }
