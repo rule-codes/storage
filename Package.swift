@@ -21,7 +21,6 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
         .package(url: "https://github.com/rule-codes/span", branch: "main"),
-        .package(url: "https://github.com/rule-codes/carrier", branch: "main"),
         .package(url: "https://github.com/rule-codes/tagged", branch: "main"),
         .package(url: "https://github.com/rule-codes/index", branch: "main"),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
@@ -43,7 +42,6 @@ let package = Package(
             dependencies: [
                 .product(name: "Standard Library Extensions Span", package: "standard-library-extensions"),
                 .product(name: "Cardinal", package: "cardinal"),
-                .product(name: "Carrier", package: "carrier"),
                 .product(name: "Index", package: "index"),
                 .product(name: "Memory", package: "memory"),
                 .product(name: "Ordinal", package: "ordinal"),
