@@ -3,7 +3,6 @@
     public import Index
     public import Memory
     public import Ordinal
-    public import Standard_Library_Extensions_Span
     public import Store
     public import Tagged
 
@@ -40,7 +39,7 @@
                 do throws(Memory.Alignment.Error) {
                     alignment = try Memory.Alignment(Cardinal(UInt(clamping: MemoryLayout<Int>.alignment)))
                 } catch {
-                    preconditionFailure("Natural alignment of a Swift type is a valid alignment: \(error)")
+                    preconditionFailure()
                 }
                 let tokens = Memory.Heap(byteCount: tokenBytes, alignment: alignment)
 
@@ -85,15 +84,6 @@
             get {
                 let span = unsafe Swift::Span(_unsafeStart: _tokenPtr(), count: _slotCount)
                 return unsafe _overrideLifetime(span, borrowing: self)
-            }
-        }
-
-        @inlinable
-        package var _tokenMutableSpan: Span<Int>.Mutable {
-            @_lifetime(&self)
-            mutating get {
-                let span = unsafe Span<Int>.Mutable(_unsafeStart: _tokenPtr(), count: _slotCount)
-                return unsafe _overrideLifetime(span, mutating: &self)
             }
         }
 
@@ -161,12 +151,12 @@
         @inlinable
         public subscript(_ handle: Store.Generational.Handle) -> Element {
             _read {
-                precondition(contains(handle), "Storage.Generational: stale or invalid handle")
+                precondition(contains(handle))
                 let pointer = unsafe _ptr(at: handle.index)
                 yield unsafe pointer.pointee
             }
             _modify {
-                precondition(contains(handle), "Storage.Generational: stale or invalid handle")
+                precondition(contains(handle))
                 let pointer = unsafe _ptr(at: handle.index)
                 yield unsafe &(pointer.pointee)
             }
@@ -178,7 +168,7 @@
 
         @inlinable
         public static func create(slotCapacity: Tagged<Element, Cardinal>) -> Self {
-            precondition(slotCapacity > .zero, "Storage.Generational: capacity must be positive")
+            precondition(slotCapacity > .zero)
             let slotCount = Int(bitPattern: slotCapacity)
             let elementStride = MemoryLayout<Element>.stride
             let minSlot = MemoryLayout<Index<Memory.Pool.Slot>>.size
@@ -189,7 +179,7 @@
             do throws(Memory.Alignment.Error) {
                 alignment = try Memory.Alignment(Cardinal(UInt(clamping: MemoryLayout<Element>.alignment)))
             } catch {
-                preconditionFailure("Natural alignment of a Swift type is a valid alignment: \(error)")
+                preconditionFailure()
             }
             let backingByteCount = Memory.Address.Count(
                 _unchecked: Cardinal(UInt(slotSizeBytes * slotCount))
@@ -203,7 +193,7 @@
                     slotAlignment: alignment
                 )
             } catch {
-                preconditionFailure("Carving the backing region into slots cannot fail: \(error)")
+                preconditionFailure()
             }
             return Self(allocation: pool, slotCount: slotCount)
         }
@@ -213,12 +203,12 @@
 
         @inlinable
         public mutating func insert(_ element: consuming Element) -> Store.Generational.Handle {
-            precondition(_count < _slotCount, "Storage.Generational.insert: every slot is occupied; reserve(minimum:) first")
+            precondition(_count < _slotCount)
             let slot: Index<Memory.Pool.Slot>
             do throws(Memory.Pool.Error) {
                 slot = try allocation.allocate()
             } catch {
-                preconditionFailure("Slot bookkeeping invariant violated: \(error)")
+                preconditionFailure()
             }
             let n = Int(bitPattern: slot)
             unsafe _ptr(at: n).initialize(to: element)
@@ -237,7 +227,7 @@
             do throws(Memory.Pool.Error) {
                 try allocation.deallocate(at: slot)
             } catch {
-                preconditionFailure("Slot bookkeeping invariant violated: \(error)")
+                preconditionFailure()
             }
             _count &-= 1
             return element
@@ -261,7 +251,7 @@
                     do throws(Memory.Pool.Error) {
                         try allocation.deallocate(at: slot)
                     } catch {
-                        preconditionFailure("Slot bookkeeping invariant violated: \(error)")
+                        preconditionFailure()
                     }
                 }
                 i &+= 1
@@ -282,7 +272,7 @@
                 do throws(Memory.Pool.Error) {
                     _ = try fresh.allocation.allocate()
                 } catch {
-                    preconditionFailure("Slot bookkeeping invariant violated: \(error)")
+                    preconditionFailure()
                 }
                 claimed &+= 1
             }
@@ -306,7 +296,7 @@
                 do throws(Memory.Pool.Error) {
                     try fresh.allocation.deallocate(at: slot)
                 } catch {
-                    preconditionFailure("Slot bookkeeping invariant violated: \(error)")
+                    preconditionFailure()
                 }
             }
             fresh._count = _count
@@ -329,7 +319,7 @@
                 do throws(Memory.Pool.Error) {
                     _ = try fresh.allocation.allocate()
                 } catch {
-                    preconditionFailure("Slot bookkeeping invariant violated: \(error)")
+                    preconditionFailure()
                 }
                 claimed &+= 1
             }
@@ -354,7 +344,7 @@
                 do throws(Memory.Pool.Error) {
                     try fresh.allocation.deallocate(at: slot)
                 } catch {
-                    preconditionFailure("Slot bookkeeping invariant violated: \(error)")
+                    preconditionFailure()
                 }
             }
             fresh._count = _count

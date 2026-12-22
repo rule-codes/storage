@@ -47,6 +47,18 @@
             @Suite struct Integration {}
 
             @Test
+            func `forEach visits each occupied slot once and no freed one`() {
+                var slots = Slots<Int>.create(slotCapacity: typedCount(4))
+                _ = slots.insert(10)
+                let second = slots.insert(20)
+                _ = slots.insert(30)
+                _ = slots.remove(second)
+                var seen: [Int] = []
+                slots.forEach { seen.append(copy $0) }
+                #expect(seen.sorted() == [10, 30])
+            }
+
+            @Test
             func `reserve with a minimum at or below capacity changes nothing`() {
                 var s = Slots<Int>.create(slotCapacity: typedCount(4))
                 let h = s.insert(7)

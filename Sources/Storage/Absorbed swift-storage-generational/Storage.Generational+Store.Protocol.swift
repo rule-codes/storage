@@ -11,19 +11,13 @@
         public subscript(slot: Index<Element>) -> Element {
             _read {
                 let i = Int(bitPattern: slot)
-                precondition(
-                    i < _slotCount && _isOccupied(i),
-                    "generational seam: subscript on an unoccupied slot"
-                )
+                precondition(i < _slotCount && _isOccupied(i))
                 let pointer = unsafe _ptr(at: i)
                 yield unsafe pointer.pointee
             }
             _modify {
                 let i = Int(bitPattern: slot)
-                precondition(
-                    i < _slotCount && _isOccupied(i),
-                    "generational seam: subscript on an unoccupied slot"
-                )
+                precondition(i < _slotCount && _isOccupied(i))
                 let pointer = unsafe _ptr(at: i)
                 yield &(unsafe pointer.pointee)
             }
@@ -32,19 +26,13 @@
         @inlinable
         public mutating func initialize(at slot: Index<Element>, to element: consuming Element) {
             let handle = insert(element)
-            precondition(
-                handle.index == Int(bitPattern: slot),
-                "generational seam: initialize is lawful only at the store's next-free slot"
-            )
+            precondition(handle.index == Int(bitPattern: slot))
         }
 
         @inlinable
         public mutating func move(at slot: Index<Element>) -> Element {
             let i = Int(bitPattern: slot)
-            precondition(
-                i < _slotCount && _isOccupied(i),
-                "generational seam: move on an unoccupied slot"
-            )
+            precondition(i < _slotCount && _isOccupied(i))
             let element = unsafe _ptr(at: i).move()
             _release(i)
             let poolSlot = Index<Memory.Pool.Slot>(Ordinal(UInt(i)))
@@ -52,7 +40,7 @@
             do throws(Memory.Pool.Error) {
                 try allocation.deallocate(at: poolSlot)
             } catch {
-                preconditionFailure("Slot bookkeeping invariant violated: \(error)")
+                preconditionFailure()
             }
             _count &-= 1
             return element

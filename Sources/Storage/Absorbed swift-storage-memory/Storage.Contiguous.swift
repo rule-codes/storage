@@ -39,10 +39,7 @@
         @inlinable
         package func _ptr(at slot: Index<Element>) -> UnsafeMutablePointer<Element> {
             let offset = Self._number(slot)
-            precondition(
-                offset >= 0 && offset < Self._number(_capacity),
-                "Storage.Contiguous: slot is outside the capacity"
-            )
+            precondition(offset >= 0 && offset < Self._number(_capacity))
             return unsafe _base + offset
         }
 
@@ -60,20 +57,14 @@
         package func _slots(_ range: Swift::Range<Index<Element>>) -> UnsafeMutableBufferPointer<Element> {
             let lower = Self._number(range.lowerBound)
             let upper = Self._number(range.upperBound)
-            precondition(
-                lower == upper || upper <= Self._number(_capacity),
-                "Storage.Contiguous: slot is outside the capacity"
-            )
+            precondition(lower == upper || upper <= Self._number(_capacity))
             return unsafe UnsafeMutableBufferPointer(start: _base + lower, count: upper - lower)
         }
 
         @inlinable
         package func _slots(first count: Index<Element>.Count) -> UnsafeMutableBufferPointer<Element> {
             let length = Self._number(count)
-            precondition(
-                length <= Self._number(_capacity),
-                "Storage.Contiguous: slot is outside the capacity"
-            )
+            precondition(length <= Self._number(_capacity))
             return unsafe UnsafeMutableBufferPointer(start: _base, count: length)
         }
     }
@@ -93,9 +84,7 @@
             do {
                 return try Self(minimumCapacity: minimumCapacity)
             } catch {
-                preconditionFailure(
-                    "Storage.Contiguous capacity \(minimumCapacity) * stride \(MemoryLayout<Element>.stride) overflows the byte-count domain"
-                )
+                preconditionFailure()
             }
         }
 
@@ -116,7 +105,7 @@
             do throws(Memory.Alignment.Error) {
                 alignment = try Memory.Alignment(Cardinal(UInt(clamping: MemoryLayout<Element>.alignment)))
             } catch {
-                preconditionFailure("Natural alignment of a Swift type is a valid alignment: \(error)")
+                preconditionFailure()
             }
             let allocation = Memory.Allocator(Resource(byteCount: byteCount, alignment: alignment))
             self.init(allocation: allocation, capacity: minimumCapacity)
