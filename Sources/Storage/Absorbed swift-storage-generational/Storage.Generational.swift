@@ -35,12 +35,7 @@
                     _unchecked: Cardinal(UInt(slotCount * MemoryLayout<Int>.stride))
                 )
 
-                let alignment: Memory.Alignment
-                do throws(Memory.Alignment.Error) {
-                    alignment = try Memory.Alignment(Cardinal(UInt(clamping: MemoryLayout<Int>.alignment)))
-                } catch {
-                    preconditionFailure()
-                }
+                let alignment = Memory.Alignment(of: Int.self)
                 let tokens = Memory.Heap(byteCount: tokenBytes, alignment: alignment)
 
                 unsafe UnsafeMutableRawPointer(tokens.base).initializeMemory(
@@ -175,12 +170,7 @@
             let slotSizeBytes = Swift::max(elementStride, minSlot)
             let slotSize = Memory.Address.Count(_unchecked: Cardinal(UInt(slotSizeBytes)))
 
-            let alignment: Memory.Alignment
-            do throws(Memory.Alignment.Error) {
-                alignment = try Memory.Alignment(Cardinal(UInt(clamping: MemoryLayout<Element>.alignment)))
-            } catch {
-                preconditionFailure()
-            }
+            let alignment = Memory.Alignment(of: Element.self)
             let backingByteCount = Memory.Address.Count(
                 _unchecked: Cardinal(UInt(slotSizeBytes * slotCount))
             )

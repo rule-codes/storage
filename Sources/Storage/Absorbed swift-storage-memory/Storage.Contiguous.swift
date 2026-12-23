@@ -101,12 +101,7 @@
             }
             let byteCount = Memory.Address.Count(UInt(capacityInBytes))
 
-            let alignment: Memory.Alignment
-            do throws(Memory.Alignment.Error) {
-                alignment = try Memory.Alignment(Cardinal(UInt(clamping: MemoryLayout<Element>.alignment)))
-            } catch {
-                preconditionFailure()
-            }
+            let alignment = Memory.Alignment(of: Element.self)
             let allocation = Memory.Allocator(Resource(byteCount: byteCount, alignment: alignment))
             self.init(allocation: allocation, capacity: minimumCapacity)
         }

@@ -10,6 +10,7 @@
     import Testing
 
     private typealias Dense = Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Int>
+    private typealias Headed = Storage<Memory.Heap>.Headed<Int, Int>
     private typealias Slots = Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<Int>
 
     extension Allocations {
@@ -17,6 +18,8 @@
         nonisolated(unsafe) private static var dense = Dense.create(minimumCapacity: 4)
         // SAFETY: the counted suite is serialized; each test body leaves this fixture as it found it.
         nonisolated(unsafe) private static var other = Dense.create(minimumCapacity: 4)
+        // SAFETY: the counted suite is serialized; each test body leaves this fixture as it found it.
+        nonisolated(unsafe) private static var headed = Headed(header: 1, count: 2) { $0.append(repeating: 0, count: 2) }
         // SAFETY: the counted suite is serialized; each test body leaves this fixture as it found it.
         nonisolated(unsafe) private static var slots = Slots.create(slotCapacity: 4)
         // SAFETY: the counted suite is serialized; each test body leaves this fixture as it found it.
@@ -162,6 +165,54 @@
                 Self.dense.edit(count: &count) { output in output.append(10) }
                 Self.dense.deinitialize(at: 0)
             }
+        }
+
+        @Test
+        func `Headed init by hand`() {
+            Self.record("Storage.Headed.init(header:count:initializingWith:)", expected: 1) {
+                let made = Headed(header: 1, count: 2) { $0.append(repeating: 0, count: 2) }
+                Benchmark.consume(made.count)
+            }
+        }
+
+        @Test
+        func `Headed init adopting by hand`() {
+            Self.record("Storage.Headed.init(adopting:count:)", expected: 1) {
+                let made = Headed(header: 1, count: 2) { $0.append(repeating: 0, count: 2) }
+                let again = unsafe Headed(adopting: made.take(), count: 2)
+                Benchmark.consume(again.count)
+            }
+        }
+
+        @Test
+        func `Headed take by hand`() {
+            Self.record("Storage.Headed.take()", expected: 1) {
+                let made = Headed(header: 1, count: 2) { $0.append(repeating: 0, count: 2) }
+                Benchmark.consume(unsafe made.take().capacity)
+            }
+        }
+
+        @Test
+        func `Headed count by hand`() {
+            Self.record("Storage.Headed.count", expected: 0) { Benchmark.consume(Self.headed.count) }
+        }
+
+        @Test
+        func `Headed header by hand`() {
+            Self.record("Storage.Headed.header", expected: 0) {
+                Self.headed.header &+= 1
+                Benchmark.consume(Self.headed.header)
+            }
+        }
+
+        @Test
+        func `Headed span by hand`() {
+            Self.record("Storage.Headed.span", expected: 0) { Benchmark.consume(Self.headed.span.count) }
+        }
+
+        @Test
+        func `Headed mutable span by hand`() {
+            Self.record("Storage.Headed.mutableSpan", expected: 0) { Benchmark.consume(Self.headed.mutableSpan.count) }
         }
 
         @Test

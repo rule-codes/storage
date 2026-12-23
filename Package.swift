@@ -49,6 +49,10 @@ let package = Package(
             ],
             path: "Sources/Storage"
         ),
+        .target(
+            name: "Storage Test Shims",
+            path: "Sources/Storage Test Shims"
+        ),
         .testTarget(
             name: "Storage Tests",
             dependencies: [
@@ -60,6 +64,7 @@ let package = Package(
                 .product(name: "Store", package: "store"),
                 .product(name: "Tagged", package: "tagged"),
                 .target(name: "Storage"),
+                .target(name: "Storage Test Shims"),
             ],
             path: "Tests/Storage Tests"
         ),
