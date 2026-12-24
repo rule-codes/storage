@@ -36,6 +36,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Storage.Contiguous` (struct)
 - `Storage.Contiguous.Error` (typealias)
 - `Storage.Generational` (struct)
+- `Storage.Headed` (struct)
 - `Store.Contiguous.Protocol` (typealias)
 - `Store.Generational.Protocol` (typealias)
 - `__StorageContiguousError` (enum)
