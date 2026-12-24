@@ -51,7 +51,7 @@
 
         @inlinable
         public mutating func fill(with element: borrowing Element) {
-            unsafe _slots(first: _capacity).initialize(repeating: copy element)
+            unsafe _slots(first: capacity).initialize(repeating: copy element)
         }
 
         @inlinable

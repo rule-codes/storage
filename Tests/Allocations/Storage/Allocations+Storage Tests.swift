@@ -52,9 +52,9 @@
 
         @Test
         func `Contiguous init allocation by hand`() {
-            Self.record("Storage.Contiguous.init(allocation:capacity:)", expected: 1) {
+            Self.record("Storage.Contiguous.init(allocation:)", expected: 1) {
                 let heap = Memory.Heap(byteCount: 32, alignment: .`8`)
-                let made = Dense(allocation: Memory.Allocator(heap), capacity: 4)
+                let made = Dense(allocation: Memory.Allocator(heap))
                 Benchmark.consume(made.capacity)
             }
         }

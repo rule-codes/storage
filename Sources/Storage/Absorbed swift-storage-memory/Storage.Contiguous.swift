@@ -13,18 +13,11 @@
         public struct Contiguous<Element: ~Copyable>: ~Copyable {
 
             @usableFromInline
-            internal var _capacity: Tagged<Element, Cardinal>
-
-            @usableFromInline
             internal var allocation: Allocation
 
             @inlinable
-            public init(
-                allocation: consuming Allocation,
-                capacity: Tagged<Element, Cardinal>
-            ) {
+            public init(allocation: consuming Allocation) {
                 self.allocation = allocation
-                self._capacity = capacity
             }
         }
     }
@@ -39,7 +32,7 @@
         @inlinable
         package func _ptr(at slot: Index<Element>) -> UnsafeMutablePointer<Element> {
             let offset = Self._number(slot)
-            precondition(offset >= 0 && offset < Self._number(_capacity))
+            precondition(offset >= 0 && offset < Self._number(capacity))
             return unsafe _base + offset
         }
 
@@ -57,22 +50,25 @@
         package func _slots(_ range: Swift::Range<Index<Element>>) -> UnsafeMutableBufferPointer<Element> {
             let lower = Self._number(range.lowerBound)
             let upper = Self._number(range.upperBound)
-            precondition(lower == upper || upper <= Self._number(_capacity))
+            precondition(lower == upper || upper <= Self._number(capacity))
             return unsafe UnsafeMutableBufferPointer(start: _base + lower, count: upper - lower)
         }
 
         @inlinable
         package func _slots(first count: Index<Element>.Count) -> UnsafeMutableBufferPointer<Element> {
             let length = Self._number(count)
-            precondition(length <= Self._number(_capacity))
+            precondition(length <= Self._number(capacity))
             return unsafe UnsafeMutableBufferPointer(start: _base, count: length)
         }
     }
 
-    extension Storage.Contiguous where Allocation: ~Copyable, Element: ~Copyable {
+    extension Storage.Contiguous where Allocation: Memory.Region & ~Copyable, Element: ~Copyable {
 
         @inlinable
-        public var capacity: Tagged<Element, Cardinal> { _capacity }
+        public var capacity: Tagged<Element, Cardinal> {
+            let bytes = Int(bitPattern: allocation.capacity)
+            return Tagged<Element, Cardinal>(UInt(bytes / MemoryLayout<Element>.stride))
+        }
     }
 
     extension Storage.Contiguous where Allocation: ~Copyable, Element: ~Copyable {
@@ -103,7 +99,7 @@
 
             let alignment = Memory.Alignment(of: Element.self)
             let allocation = Memory.Allocator(Resource(byteCount: byteCount, alignment: alignment))
-            self.init(allocation: allocation, capacity: minimumCapacity)
+            self.init(allocation: allocation)
         }
     }
 
@@ -114,7 +110,7 @@
             _ initialization: Store.Initialization<Element>
         ) -> Self
         where Allocation == Memory.Allocator<Resource> {
-            let out = Self.create(minimumCapacity: _capacity)
+            let out = Self.create(minimumCapacity: capacity)
             initialization.forEach { range in
                 _ = unsafe out._slots(range).initialize(fromContentsOf: _slots(range))
             }

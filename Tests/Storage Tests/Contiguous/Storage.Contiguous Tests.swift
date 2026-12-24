@@ -459,6 +459,27 @@
                 #expect(last == 11)
             }
 
+            @Test
+            func `the capacity is the whole slots the region holds`() {
+                let allocation = Memory.Allocator(Memory.Heap(byteCount: 20, alignment: .`8`))
+                let storage = Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Int>(allocation: allocation)
+                #expect(storage.capacity == Tagged<Int, Cardinal>(2))
+            }
+
+            @Test
+            func `storage without capacity holds one slot address for every instance`() {
+                let first = Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Int>.create(
+                    minimumCapacity: Tagged<Int, Cardinal>(0)
+                )
+                let second = Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Int>.create(
+                    minimumCapacity: Tagged<Int, Cardinal>(0)
+                )
+                let firstSlot = first.span(count: 0).withUnsafeBufferPointer { UInt(bitPattern: $0.baseAddress) }
+                let secondSlot = second.span(count: 0).withUnsafeBufferPointer { UInt(bitPattern: $0.baseAddress) }
+                #expect(firstSlot != 0)
+                #expect(firstSlot == secondSlot)
+            }
+
             @Test(.timeLimit(.minutes(1)))
             func `subscript traps on a slot number too large for a signed integer`() async {
                 await #expect(processExitsWith: .failure) {

@@ -11,7 +11,7 @@
         @inlinable
         @_lifetime(borrow self)
         public func span(count: Index<Element>.Count) -> Swift::Span<Element> {
-            precondition(count <= _capacity)
+            precondition(count <= self.capacity)
             let span = unsafe Swift::Span(
                 _unsafeStart: _base,
                 count: Int(bitPattern: count)
@@ -22,7 +22,7 @@
         @_lifetime(&self)
         @inlinable
         public mutating func mutableSpan(count: Index<Element>.Count) -> Span<Element>.Mutable {
-            precondition(count <= _capacity)
+            precondition(count <= self.capacity)
             let span = unsafe Span<Element>.Mutable(
                 _unsafeStart: _base,
                 count: Int(bitPattern: count)
@@ -35,8 +35,8 @@
             count: inout Index<Element>.Count,
             _ body: (inout Span<Element>.Output) throws(Failure) -> R
         ) throws(Failure) -> R {
-            precondition(count <= _capacity)
-            let buffer = unsafe UnsafeMutableBufferPointer(start: _base, count: Int(bitPattern: _capacity))
+            precondition(count <= self.capacity)
+            let buffer = unsafe UnsafeMutableBufferPointer(start: _base, count: Int(bitPattern: capacity))
             var output = unsafe Span<Element>.Output(
                 buffer: buffer,
                 initializedCount: Int(bitPattern: count)
@@ -57,7 +57,7 @@
         ) throws(Failure) -> R {
             let frontier = Int(bitPattern: count)
             let window = Int(bitPattern: budget)
-            precondition(frontier + window <= Int(bitPattern: _capacity))
+            precondition(frontier + window <= Int(bitPattern: capacity))
             let buffer = unsafe UnsafeMutableBufferPointer(start: _base + frontier, count: window)
             var output = unsafe Span<Element>.Output(buffer: buffer, initializedCount: 0)
             defer {
