@@ -42,6 +42,17 @@
         }
 
         @inlinable
+        public mutating func moveInitialize(
+            from source: Index<Element>,
+            to destination: Index<Element>,
+            count: Index<Element>.Count
+        ) {
+            guard count > .zero, source != destination else { return }
+            _ = unsafe _slots(destination..<(destination + count))
+                .moveInitialize(fromContentsOf: _slots(source..<(source + count)))
+        }
+
+        @inlinable
         public mutating func move(to destination: inout Self, count: Index<Element>.Count) {
             _ = unsafe destination._slots(first: count).moveInitialize(fromContentsOf: _slots(first: count))
         }

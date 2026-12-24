@@ -127,6 +127,15 @@
         }
 
         @Test
+        func `Contiguous move initialize by hand`() {
+            Self.record("Storage.Contiguous.moveInitialize(from:to:count:)", expected: 0) {
+                Self.dense.initialize(at: 0, to: 8)
+                Self.dense.moveInitialize(from: 0, to: 1, count: 1)
+                Self.dense.deinitialize(at: 1)
+            }
+        }
+
+        @Test
         func `Contiguous move to by hand`() {
             Self.record("Storage.Contiguous.move(to:count:)", expected: 0) {
                 Self.dense.initialize(at: 0, to: 8)

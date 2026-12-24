@@ -76,6 +76,22 @@
                 }
             }
 
+            @Test(arguments: [(0, 2), (2, 0), (1, 1), (0, 3)])
+            func `an overlapping move of a run keeps its order and ends no element`(source: Int, destination: Int) {
+                Probe.reset()
+                var s = DenseStorage<Item>.create(minimumCapacity: 6)
+                let from = Index<Item>(Ordinal(UInt(source)))
+                let to = Index<Item>(Ordinal(UInt(destination)))
+                for id in 0..<3 { s.initialize(at: Index<Item>(Ordinal(UInt(source + id))), to: Item(id)) }
+                s.moveInitialize(from: from, to: to, count: 3)
+                s.moveInitialize(from: to, to: from, count: .zero)
+                #expect(Probe.destroyed.isEmpty)
+                for id in 0..<3 {
+                    let moved = s.move(at: Index<Item>(Ordinal(UInt(destination + id))))
+                    #expect(moved.id == id)
+                }
+            }
+
             @Test
             func `initialize subscript mutate move`() {
                 Probe.reset()
