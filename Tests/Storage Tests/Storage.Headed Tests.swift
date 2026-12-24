@@ -154,6 +154,56 @@
             #expect(storage_padded_offset() == 9)
         }
 
+        @Test func `a stated offset puts the elements where it says`() {
+            let heap = Memory.Heap(byteCount: 40, alignment: .`8`)
+            let base = heap.base
+            let raw = unsafe UnsafeMutableRawPointer(base)
+            unsafe raw.storeBytes(of: 7, as: UInt64.self)
+            unsafe (raw + 24).storeBytes(of: 11, as: UInt64.self)
+            unsafe (raw + 32).storeBytes(of: 13, as: UInt64.self)
+            let storage = unsafe Headed<UInt64, UInt64>(adopting: heap, count: 2, offset: 24)
+            #expect(storage.offset == 24)
+            #expect(storage.base == base)
+            #expect(storage.header == 7)
+            #expect(storage.span[0] == 11)
+            #expect(storage.span[1] == 13)
+        }
+
+        @Test func `a restated count is the number of elements given and destroyed`() {
+            let tally = Tally()
+            do {
+                var storage = Headed<Token, Token>(header: Token(number: 0, tally: tally), count: 3) { output in
+                    for number in 1...3 { output.append(Token(number: number, tally: tally)) }
+                }
+                unsafe storage.restate(count: 2)
+                let length = storage.span.count
+                #expect(length == 2)
+                #expect(tally.destroyed.isEmpty)
+            }
+            #expect(tally.destroyed.sorted() == [0, 1, 2])
+        }
+
+        @Test func `an offset inside the header is refused`() async {
+            await #expect(processExitsWith: .failure) {
+                let heap = Memory.Heap(byteCount: 32, alignment: .`8`)
+                _ = unsafe Storage<Memory.Heap>.Headed<UInt64, UInt8>(adopting: heap, count: 1, offset: 4)
+            }
+        }
+
+        @Test func `an offset that misaligns the elements is refused`() async {
+            await #expect(processExitsWith: .failure) {
+                let heap = Memory.Heap(byteCount: 32, alignment: .`8`)
+                _ = unsafe Storage<Memory.Heap>.Headed<UInt8, UInt64>(adopting: heap, count: 1, offset: 4)
+            }
+        }
+
+        @Test func `a restated count past the capacity is refused`() async {
+            await #expect(processExitsWith: .failure) {
+                var storage = Storage<Memory.Heap>.Headed<UInt64, UInt8>(header: 1, count: 1) { $0.append(1) }
+                unsafe storage.restate(count: 2)
+            }
+        }
+
         @Test func `an allocation less aligned than its layout is refused`() async {
             await #expect(processExitsWith: .failure) {
                 let heap = Memory.Heap(byteCount: 32, alignment: .`16`)

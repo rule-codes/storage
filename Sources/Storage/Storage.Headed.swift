@@ -12,7 +12,10 @@
             @usableFromInline
             internal var _allocation: Allocation?
 
-            public let count: Index<Element>.Count
+            @usableFromInline
+            internal var _count: Index<Element>.Count
+
+            public let offset: Memory.Address.Count
 
             @unsafe
             @inlinable
@@ -21,7 +24,26 @@
                 precondition(layout.size <= allocation.capacity)
                 precondition(layout.alignment.isAligned(allocation.base.bitPattern))
                 self._allocation = consume allocation
-                self.count = count
+                self._count = count
+                self.offset = layout.offset
+            }
+
+            @unsafe
+            @inlinable
+            public init(
+                adopting allocation: consuming Allocation,
+                count: Index<Element>.Count,
+                offset: Memory.Address.Count
+            ) {
+                let base = allocation.base.bitPattern
+                let distance = UInt(bitPattern: Int(bitPattern: offset))
+                precondition(Int(bitPattern: offset) >= MemoryLayout<Header>.size)
+                precondition(Self._fits(count: count, offset: offset, capacity: allocation.capacity))
+                precondition(Memory.Alignment(of: Header.self).isAligned(base))
+                precondition(Memory.Alignment(of: Element.self).isAligned(base + distance))
+                self._allocation = consume allocation
+                self._count = count
+                self.offset = offset
             }
 
             @inlinable
@@ -45,12 +67,25 @@
         }
 
         @inlinable
+        internal static func _fits(
+            count: Index<Element>.Count,
+            offset: Memory.Address.Count,
+            capacity: Memory.Address.Count
+        ) -> Bool {
+            let elements = Int(bitPattern: count).multipliedReportingOverflow(by: MemoryLayout<Element>.stride)
+            let size = Int(bitPattern: offset).addingReportingOverflow(elements.partialValue)
+            return !elements.overflow && !size.overflow && size.partialValue >= 0
+                && size.partialValue <= Int(bitPattern: capacity)
+        }
+
+        @inlinable
         internal static func _slots(
             behind base: Memory.Address,
+            offset: Memory.Address.Count,
             count: Index<Element>.Count
         ) -> UnsafeMutableBufferPointer<Element> {
-            let offset = Int(bitPattern: _layout(count: .zero).offset)
-            let first = unsafe (UnsafeMutableRawPointer(base) + offset).assumingMemoryBound(to: Element.self)
+            let distance = Int(bitPattern: offset)
+            let first = unsafe (UnsafeMutableRawPointer(base) + distance).assumingMemoryBound(to: Element.self)
             return unsafe UnsafeMutableBufferPointer(start: first, count: Int(bitPattern: count))
         }
 
@@ -69,7 +104,7 @@
 
         @inlinable
         internal var _elements: UnsafeMutableBufferPointer<Element> {
-            unsafe Self._slots(behind: _base, count: count)
+            unsafe Self._slots(behind: _base, offset: offset, count: count)
         }
     }
 
@@ -83,7 +118,7 @@
         ) throws(Failure) where Allocation: Memory.Growable {
             let layout = Self._layout(count: count)
             let allocation = Allocation(byteCount: layout.size, alignment: layout.alignment)
-            let slots = unsafe Self._slots(behind: allocation.base, count: count)
+            let slots = unsafe Self._slots(behind: allocation.base, offset: layout.offset, count: count)
             var output = unsafe Span<Element>.Output(buffer: slots, initializedCount: 0)
             try body(&output)
             let initialized = unsafe output.finalize(for: slots)
@@ -92,6 +127,24 @@
                 .assumingMemoryBound(to: Header.self)
                 .initialize(to: header)
             unsafe self.init(adopting: allocation, count: count)
+        }
+
+        @inlinable
+        public var count: Index<Element>.Count { _count }
+
+        @inlinable
+        public var base: Memory.Address { _base }
+
+        @unsafe
+        @inlinable
+        public mutating func restate(count: Index<Element>.Count) {
+            switch _allocation {
+            case .some(let allocation):
+                precondition(Self._fits(count: count, offset: offset, capacity: allocation.capacity))
+
+            case .none: preconditionFailure("the allocation was given up")
+            }
+            self._count = count
         }
 
         @unsafe
