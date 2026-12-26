@@ -225,6 +225,29 @@
         }
 
         @Test
+        func `Headed init adopting at offset by hand`() {
+            Self.record("Storage.Headed.init(adopting:count:offset:)", expected: 1) {
+                let made = Headed(header: 1, count: 2) { $0.append(repeating: 0, count: 2) }
+                let offset = made.offset
+                let again = unsafe Headed(adopting: made.take(), count: 2, offset: offset)
+                Benchmark.consume(again.count)
+            }
+        }
+
+        @Test
+        func `Headed base by hand`() {
+            Self.record("Storage.Headed.base", expected: 0) { Benchmark.consume(Self.headed.base) }
+        }
+
+        @Test
+        func `Headed restate by hand`() {
+            Self.record("Storage.Headed.restate(count:)", expected: 0) {
+                unsafe Self.headed.restate(count: 2)
+                Benchmark.consume(Self.headed.count)
+            }
+        }
+
+        @Test
         func `Generational capacity by hand`() {
             Self.record("Storage.Generational.capacity", expected: 0) { Benchmark.consume(Self.slots.capacity) }
         }
