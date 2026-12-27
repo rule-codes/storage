@@ -48,8 +48,8 @@
             count: Index<Element>.Count
         ) {
             guard count > .zero, source != destination else { return }
-            _ = unsafe _slots(destination..<(destination + count))
-                .moveInitialize(fromContentsOf: _slots(source..<(source + count)))
+            _ = unsafe _slots(destination..<destination.advance.saturating(by: count))
+                .moveInitialize(fromContentsOf: _slots(source..<source.advance.saturating(by: count)))
         }
 
         @inlinable
