@@ -7,8 +7,8 @@
         @Suite
         struct `Canonical Container` {
             @Test
-            func `Generational spells the sparse pool column`() {
-                var g = Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<Int>.create(slotCapacity: 2)
+            func `Generational spells the sparse pool column`() throws {
+                var g = try Storage<Memory.Allocator<Memory.Heap>.Pool>.Generational<Int>(slotCapacity: 2)
                 let h = g.insert(9)
                 let live = g.contains(h)
                 #expect(live)

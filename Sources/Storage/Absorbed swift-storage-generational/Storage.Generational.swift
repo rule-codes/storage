@@ -32,7 +32,7 @@
                 self.allocation = allocation
                 self._slotCount = slotCount
                 let tokenBytes = Memory.Address.Count(
-                    _unchecked: Cardinal(UInt(slotCount * MemoryLayout<Int>.stride))
+                    _unchecked: Cardinal(UInt(bitPattern: slotCount &* MemoryLayout<Int>.stride))
                 )
 
                 let alignment = Memory.Alignment(of: Int.self)
@@ -59,16 +59,16 @@
 
     extension Storage.Generational where Allocation: ~Copyable, Element: ~Copyable {
 
-        @usableFromInline
+        @inlinable
         internal func _ptr(at i: Int) -> UnsafeMutablePointer<Element> {
-            unsafe allocation.pointer(at: Index<Memory.Pool.Slot>(Ordinal(UInt(i))))
+            unsafe allocation.pointer(at: Index<Memory.Pool.Slot>(Ordinal(UInt(bitPattern: i))))
                 .assumingMemoryBound(to: Element.self)
         }
     }
 
     extension Storage.Generational where Allocation: ~Copyable, Element: ~Copyable {
 
-        @usableFromInline
+        @inlinable
         internal func _tokenPtr() -> UnsafeMutablePointer<Int> {
             unsafe UnsafeMutableRawPointer(_tokens.base).assumingMemoryBound(to: Int.self)
         }
@@ -83,13 +83,25 @@
         }
 
         @inlinable
+        package var _indices: Swift::Range<Int> { 0..<_slotCount }
+
+        @inlinable
+        package func _holds(_ i: Int) -> Bool {
+            i >= 0 && i < _slotCount && _isOccupied(i)
+        }
+
+        @inlinable
+        @inline(__always)
+        package func _token(_ i: Int) -> Int { _tokenSpan[i] }
+
+        @inlinable
         package func _isOccupied(_ i: Int) -> Bool {
-            _tokenSpan[i] & 1 == 1
+            _token(i) & 1 == 1
         }
 
         @inlinable
         package func _generation(_ i: Int) -> Int {
-            _tokenSpan[i] >> 1
+            _token(i) >> 1
         }
 
         @inlinable
@@ -108,8 +120,56 @@
         }
 
         @inlinable
-        package mutating func _seedLedger(_ i: Int, occupied: Bool, generation: Int) {
-            unsafe _tokenPtr()[i] = (generation << 1) | (occupied ? 1 : 0)
+        package mutating func _seedLedger(_ i: Int, token: Int) {
+            unsafe _tokenPtr()[i] = token
+        }
+
+        @inlinable
+        package func _handle(_ i: Int) -> Store.Generational.Handle {
+            Store.Generational.Handle(
+                index: Ordinal(UInt(bitPattern: i)),
+                generation: Cardinal(UInt(bitPattern: _generation(i)))
+            )
+        }
+
+        @inlinable
+        package mutating func _allocate() -> Int {
+            do throws(Memory.Pool.Error) {
+                let i = Int(bitPattern: try allocation.allocate())
+                if _indices.contains(i) { return i }
+            } catch {}
+            preconditionFailure("a slot is free")
+        }
+
+        @inlinable
+        package mutating func _deallocate(_ i: Int) {
+            do throws(Memory.Pool.Error) {
+                try allocation.deallocate(at: Index<Memory.Pool.Slot>(Ordinal(UInt(bitPattern: i))))
+            } catch {}
+        }
+
+        @inlinable
+        package mutating func _allocateAll() {
+            for _ in _indices { _ = _allocate() }
+        }
+
+        @inlinable
+        package mutating func _deallocateVacant() {
+            var i = _slotCount
+            while i > 0 {
+                i &-= 1
+                if !_isOccupied(i) { _deallocate(i) }
+            }
+        }
+
+        @inlinable
+        @inline(__always)
+        package mutating func _vacate(_ i: Int) -> Element {
+            let element = unsafe _ptr(at: i).move()
+            _release(i)
+            _deallocate(i)
+            _count &-= 1
+            return element
         }
     }
 
@@ -117,7 +177,7 @@
 
         @inlinable
         public var count: Tagged<Element, Cardinal> {
-            Tagged<Element, Cardinal>(_unchecked: Cardinal(UInt(_count)))
+            Tagged<Element, Cardinal>(_unchecked: Cardinal(UInt(bitPattern: _count)))
         }
 
         @inlinable
@@ -125,22 +185,18 @@
 
         @inlinable
         public var capacity: Tagged<Element, Cardinal> {
-            Tagged<Element, Cardinal>(_unchecked: Cardinal(UInt(_slotCount)))
+            Tagged<Element, Cardinal>(_unchecked: Cardinal(UInt(bitPattern: _slotCount)))
         }
 
         @inlinable
         public func contains(_ handle: Store.Generational.Handle) -> Bool {
-            handle.index >= 0
-                && handle.index < _slotCount
-                && _isOccupied(handle.index)
-                && _generation(handle.index) == handle.generation
+            _holds(handle.index) && _generation(handle.index) == handle.generation
         }
 
         @inlinable
         public func handle(at index: Index<Element>) -> Store.Generational.Handle? {
             let i = Int(bitPattern: index)
-            guard i >= 0, i < _slotCount, _isOccupied(i) else { return nil }
-            return Store.Generational.Handle(index: Ordinal(UInt(bitPattern: i)), generation: Cardinal(UInt(bitPattern: _generation(i))))
+            return _holds(i) ? _handle(i) : nil
         }
 
         @inlinable
@@ -162,30 +218,22 @@
     where Allocation == Memory.Allocator<Memory.Heap>.Pool, Element: ~Copyable {
 
         @inlinable
-        public static func create(slotCapacity: Tagged<Element, Cardinal>) -> Self {
-            precondition(slotCapacity > .zero)
+        public init(slotCapacity: Tagged<Element, Cardinal>) throws(Memory.Pool.Error) {
             let slotCount = Int(bitPattern: slotCapacity)
-            let elementStride = MemoryLayout<Element>.stride
-            let minSlot = MemoryLayout<Index<Memory.Pool.Slot>>.size
-            let slotSizeBytes = Swift::max(elementStride, minSlot)
-            let slotSize = Memory.Address.Count(_unchecked: Cardinal(UInt(slotSizeBytes)))
-
+            let slotSize = Swift::max(MemoryLayout<Element>.stride, MemoryLayout<Index<Memory.Pool.Slot>>.size)
+            let bytes = slotSize.multipliedReportingOverflow(by: slotCount)
+            guard slotCount > 0, !bytes.overflow else { throw .invalidCapacity }
             let alignment = Memory.Alignment(of: Element.self)
-            let backingByteCount = Memory.Address.Count(
-                _unchecked: Cardinal(UInt(slotSizeBytes * slotCount))
+            let backing = Memory.Heap(
+                byteCount: Memory.Address.Count(UInt(bitPattern: bytes.partialValue)),
+                alignment: alignment
             )
-            let backing = Memory.Heap(byteCount: backingByteCount, alignment: alignment)
-            let pool: Memory.Allocator<Memory.Heap>.Pool
-            do throws(Memory.Pool.Error) {
-                pool = try Memory.Allocator<Memory.Heap>.Pool(
-                    carving: backing,
-                    slotSize: slotSize,
-                    slotAlignment: alignment
-                )
-            } catch {
-                preconditionFailure()
-            }
-            return Self(allocation: pool, slotCount: slotCount)
+            let pool = try Memory.Allocator<Memory.Heap>.Pool(
+                carving: backing,
+                slotSize: Memory.Address.Count(UInt(bitPattern: slotSize)),
+                slotAlignment: alignment
+            )
+            self.init(allocation: pool, slotCount: slotCount)
         }
     }
 
@@ -193,34 +241,16 @@
 
         @inlinable
         public mutating func insert(_ element: consuming Element) -> Store.Generational.Handle {
-            precondition(_count < _slotCount)
-            let slot: Index<Memory.Pool.Slot>
-            do throws(Memory.Pool.Error) {
-                slot = try allocation.allocate()
-            } catch {
-                preconditionFailure()
-            }
-            let n = Int(bitPattern: slot)
-            unsafe _ptr(at: n).initialize(to: element)
-            _claim(n)
+            let i = _allocate()
+            unsafe _ptr(at: i).initialize(to: element)
+            _claim(i)
             _count &+= 1
-            return Store.Generational.Handle(index: Ordinal(UInt(bitPattern: n)), generation: Cardinal(UInt(bitPattern: _generation(n))))
+            return _handle(i)
         }
 
         @inlinable
         public mutating func remove(_ handle: Store.Generational.Handle) -> Element? {
-            guard contains(handle) else { return nil }
-            let element = unsafe _ptr(at: handle.index).move()
-            _release(handle.index)
-            let slot = Index<Memory.Pool.Slot>(Ordinal(UInt(handle.index)))
-
-            do throws(Memory.Pool.Error) {
-                try allocation.deallocate(at: slot)
-            } catch {
-                preconditionFailure()
-            }
-            _count &-= 1
-            return element
+            contains(handle) ? _vacate(handle.index) : nil
         }
     }
 
@@ -231,22 +261,7 @@
 
         @inlinable
         public mutating func removeAll() {
-            var i = 0
-            while i < _slotCount {
-                if _isOccupied(i) {
-                    unsafe _ptr(at: i).deinitialize(count: 1)
-                    _release(i)
-                    let slot = Index<Memory.Pool.Slot>(Ordinal(UInt(i)))
-
-                    do throws(Memory.Pool.Error) {
-                        try allocation.deallocate(at: slot)
-                    } catch {
-                        preconditionFailure()
-                    }
-                }
-                i &+= 1
-            }
-            _count = 0
+            for i in _indices where _isOccupied(i) { _ = _vacate(i) }
         }
     }
 
@@ -255,40 +270,21 @@
 
         @inlinable
         public borrowing func clone() -> Self {
-            var fresh = Self.create(slotCapacity: capacity)
-            var claimed = 0
-            while claimed < _slotCount {
-
-                do throws(Memory.Pool.Error) {
-                    _ = try fresh.allocation.allocate()
-                } catch {
-                    preconditionFailure()
-                }
-                claimed &+= 1
+            var fresh: Self
+            do throws(Memory.Pool.Error) {
+                fresh = try Self(slotCapacity: capacity)
+            } catch {
+                preconditionFailure("the capacity made a pool before")
             }
-
-            var i = 0
-            while i < _slotCount {
-                let occupied = _isOccupied(i)
-                if occupied {
+            fresh._allocateAll()
+            for i in _indices {
+                let token = _token(i)
+                fresh._seedLedger(i, token: token)
+                if token & 1 == 1 {
                     unsafe fresh._ptr(at: i).initialize(to: unsafe _ptr(at: i).pointee)
                 }
-                fresh._seedLedger(i, occupied: occupied, generation: _generation(i))
-                i &+= 1
             }
-
-            var j = _slotCount
-            while j > 0 {
-                j &-= 1
-                if fresh._isOccupied(j) { continue }
-                let slot = Index<Memory.Pool.Slot>(Ordinal(UInt(j)))
-
-                do throws(Memory.Pool.Error) {
-                    try fresh.allocation.deallocate(at: slot)
-                } catch {
-                    preconditionFailure()
-                }
-            }
+            fresh._deallocateVacant()
             fresh._count = _count
             return fresh
         }
@@ -298,45 +294,19 @@
     where Allocation == Memory.Allocator<Memory.Heap>.Pool, Element: ~Copyable {
 
         @inlinable
-        public mutating func reserve(minimum slotCapacity: Tagged<Element, Cardinal>) {
+        public mutating func reserve(minimum slotCapacity: Tagged<Element, Cardinal>) throws(Memory.Pool.Error) {
             guard slotCapacity > capacity else { return }
-            let targetCount = Int(bitPattern: slotCapacity)
-            var fresh = Self.create(slotCapacity: slotCapacity)
-
-            var claimed = 0
-            while claimed < targetCount {
-
-                do throws(Memory.Pool.Error) {
-                    _ = try fresh.allocation.allocate()
-                } catch {
-                    preconditionFailure()
-                }
-                claimed &+= 1
-            }
-
-            var i = 0
-            while i < _slotCount {
-                let occupied = _isOccupied(i)
-                if occupied {
+            var fresh = try Self(slotCapacity: slotCapacity)
+            fresh._allocateAll()
+            for i in _indices {
+                let token = _token(i)
+                fresh._seedLedger(i, token: token)
+                if token & 1 == 1 {
                     unsafe fresh._ptr(at: i).initialize(to: unsafe _ptr(at: i).move())
                     _clearForRetire(i)
                 }
-                fresh._seedLedger(i, occupied: occupied, generation: _generation(i))
-                i &+= 1
             }
-
-            var j = targetCount
-            while j > 0 {
-                j &-= 1
-                if j < _slotCount && fresh._isOccupied(j) { continue }
-                let slot = Index<Memory.Pool.Slot>(Ordinal(UInt(j)))
-
-                do throws(Memory.Pool.Error) {
-                    try fresh.allocation.deallocate(at: slot)
-                } catch {
-                    preconditionFailure()
-                }
-            }
+            fresh._deallocateVacant()
             fresh._count = _count
             _count = 0
 

@@ -20,9 +20,12 @@
             @unsafe
             @inlinable
             public init(adopting allocation: consuming Allocation, count: Index<Element>.Count) {
-                let layout = Self._layout(count: count)
-                precondition(layout.size <= allocation.capacity)
-                precondition(layout.alignment.isAligned(allocation.base.bitPattern))
+                guard let layout = Self._layout(count: count),
+                    layout.size <= allocation.capacity,
+                    layout.alignment.isAligned(allocation.base.bitPattern)
+                else {
+                    preconditionFailure("the allocation holds the header and the elements, aligned")
+                }
                 self._allocation = consume allocation
                 self._count = count
                 self.offset = layout.offset
@@ -37,10 +40,10 @@
             ) {
                 let base = allocation.base.bitPattern
                 let distance = UInt(bitPattern: Int(bitPattern: offset))
-                precondition(Int(bitPattern: offset) >= MemoryLayout<Header>.size)
+                precondition(distance >= UInt(bitPattern: MemoryLayout<Header>.size))
                 precondition(Self._fits(count: count, offset: offset, capacity: allocation.capacity))
                 precondition(Memory.Alignment(of: Header.self).isAligned(base))
-                precondition(Memory.Alignment(of: Element.self).isAligned(base + distance))
+                precondition(Memory.Alignment(of: Element.self).isAligned(base &+ distance))
                 self._allocation = consume allocation
                 self._count = count
                 self.offset = offset
@@ -58,11 +61,11 @@
     extension Storage.Headed where Allocation: ~Copyable, Header: ~Copyable, Element: ~Copyable {
 
         @inlinable
-        internal static func _layout(count: Index<Element>.Count) -> Memory.Layout {
+        internal static func _layout(count: Index<Element>.Count) -> Memory.Layout? {
             do throws(Memory.Layout.Error) {
                 return try Memory.Layout(header: Header.self, element: Element.self, count: count)
             } catch {
-                preconditionFailure("the elements do not fit in the address space")
+                return nil
             }
         }
 
@@ -72,10 +75,11 @@
             offset: Memory.Address.Count,
             capacity: Memory.Address.Count
         ) -> Bool {
-            let elements = Int(bitPattern: count).multipliedReportingOverflow(by: MemoryLayout<Element>.stride)
-            let size = Int(bitPattern: offset).addingReportingOverflow(elements.partialValue)
-            return !elements.overflow && !size.overflow && size.partialValue >= 0
-                && size.partialValue <= Int(bitPattern: capacity)
+            let stride = UInt(bitPattern: MemoryLayout<Element>.stride)
+            let elements = UInt(bitPattern: Int(bitPattern: count)).multipliedReportingOverflow(by: stride)
+            let size = UInt(bitPattern: Int(bitPattern: offset)).addingReportingOverflow(elements.partialValue)
+            return !elements.overflow && !size.overflow
+                && size.partialValue <= UInt(bitPattern: Int(bitPattern: capacity))
         }
 
         @inlinable
@@ -90,12 +94,15 @@
         }
 
         @inlinable
-        internal var _base: Memory.Address {
+        internal var _region: (base: Memory.Address, capacity: Memory.Address.Count) {
             switch _allocation {
-            case .some(let allocation): allocation.base
+            case .some(let allocation): (allocation.base, allocation.capacity)
             case .none: preconditionFailure("the allocation was given up")
             }
         }
+
+        @inlinable
+        internal var _base: Memory.Address { _region.base }
 
         @inlinable
         internal var _header: UnsafeMutablePointer<Header> {
@@ -111,22 +118,23 @@
     extension Storage.Headed where Allocation: ~Copyable, Header: ~Copyable, Element: ~Copyable {
 
         @inlinable
-        public init<Failure: Swift::Error>(
+        public init?<Failure: Swift::Error>(
             header: consuming Header,
-            count: Index<Element>.Count,
+            capacity: Index<Element>.Count,
             initializingWith body: (inout Span<Element>.Output) throws(Failure) -> Void
         ) throws(Failure) where Allocation: Memory.Growable {
-            let layout = Self._layout(count: count)
+            guard let layout = Self._layout(count: capacity) else { return nil }
             let allocation = Allocation(byteCount: layout.size, alignment: layout.alignment)
-            let slots = unsafe Self._slots(behind: allocation.base, offset: layout.offset, count: count)
+            let slots = unsafe Self._slots(behind: allocation.base, offset: layout.offset, count: capacity)
             var output = unsafe Span<Element>.Output(buffer: slots, initializedCount: 0)
             try body(&output)
-            let initialized = unsafe output.finalize(for: slots)
-            precondition(initialized == slots.count, "every element is initialized")
+            let initialized = unsafe output._committed(to: slots)
             unsafe UnsafeMutableRawPointer(allocation.base)
                 .assumingMemoryBound(to: Header.self)
                 .initialize(to: header)
-            unsafe self.init(adopting: allocation, count: count)
+            self._allocation = consume allocation
+            self._count = Index<Element>.Count(UInt(bitPattern: initialized))
+            self.offset = layout.offset
         }
 
         @inlinable
@@ -138,12 +146,7 @@
         @unsafe
         @inlinable
         public mutating func restate(count: Index<Element>.Count) {
-            switch _allocation {
-            case .some(let allocation):
-                precondition(Self._fits(count: count, offset: offset, capacity: allocation.capacity))
-
-            case .none: preconditionFailure("the allocation was given up")
-            }
+            precondition(Self._fits(count: count, offset: offset, capacity: _region.capacity))
             self._count = count
         }
 

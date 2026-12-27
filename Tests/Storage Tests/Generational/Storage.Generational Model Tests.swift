@@ -108,10 +108,10 @@
         var verdict: Model.Verdict
         var nextID = 0
 
-        init(seed: UInt64) {
+        init(seed: UInt64) throws(Memory.Pool.Error) {
             var rng = Model.Random(seed: seed)
             let capacity = 2 + rng.below(15)
-            self.store = Slots<Int>.create(slotCapacity: typedCount(capacity))
+            self.store = try Slots<Int>(slotCapacity: typedCount(capacity))
             self.model = Reference(capacity: capacity)
             self.rng = rng
             self.verdict = Model.Verdict(seed: seed)
@@ -188,10 +188,10 @@
             model.retire(liveAt: position)
         }
 
-        mutating func growStore() {
+        mutating func growStore() throws(Memory.Pool.Error) {
             let target = model.capacity + 1 + rng.below(8)
             verdict.record("grow \(model.capacity)→\(target)")
-            store.reserve(minimum: typedCount(target))
+            try store.reserve(minimum: typedCount(target))
             model.grow(to: target)
         }
 
@@ -256,7 +256,7 @@
             return findings
         }
 
-        mutating func step() {
+        mutating func step() throws(Memory.Pool.Error) {
             var branch = rng.below(100)
 
             if model.stale.isEmpty, branch >= 52, branch < 58 { branch = 58 }
@@ -271,17 +271,17 @@
             case 64..<72: readLive()
             case 72..<80: mutateLive()
             case 80..<86: seamMove()
-            case 86..<90: growStore()
+            case 86..<90: try growStore()
             case 90..<94: cloneCheck()
             default: wipe()
             }
         }
 
-        mutating func run() {
+        mutating func run() throws(Memory.Pool.Error) {
             let operations = Model.operations(default: 1_000)
             var op = 0
             while op < operations, verdict.isClean {
-                step()
+                try step()
                 if Model.shouldAudit(op: op, of: operations) {
                     verdict.diverged(audit())
                 }
@@ -303,10 +303,10 @@
         var expectedDeaths = 0
         let census: Model.Census
 
-        init(seed: UInt64, census: Model.Census) {
+        init(seed: UInt64, census: Model.Census) throws(Memory.Pool.Error) {
             var rng = Model.Random(seed: seed)
             let capacity = 2 + rng.below(11)
-            self.store = Slots<Item>.create(slotCapacity: typedCount(capacity))
+            self.store = try Slots<Item>(slotCapacity: typedCount(capacity))
             self.model = Reference(capacity: capacity)
             self.rng = rng
             self.verdict = Model.Verdict(seed: seed)
@@ -379,10 +379,10 @@
             expectedDeaths += 1
         }
 
-        mutating func growStore() {
+        mutating func growStore() throws(Memory.Pool.Error) {
             let target = model.capacity + 1 + rng.below(6)
             verdict.record("grow \(model.capacity)→\(target)")
-            store.reserve(minimum: typedCount(target))
+            try store.reserve(minimum: typedCount(target))
             model.grow(to: target)
         }
 
@@ -423,7 +423,7 @@
             return findings
         }
 
-        mutating func step() {
+        mutating func step() throws(Memory.Pool.Error) {
             var branch = rng.below(100)
 
             if model.stale.isEmpty, branch >= 52, branch < 60 { branch = 60 }
@@ -437,16 +437,16 @@
             case 60..<72: readLive()
             case 72..<80: mutateLive()
             case 80..<86: seamMove()
-            case 86..<90: growStore()
+            case 86..<90: try growStore()
             default: wipe()
             }
         }
 
-        mutating func run() {
+        mutating func run() throws(Memory.Pool.Error) {
             let operations = Model.operations(default: 800)
             var op = 0
             while op < operations, verdict.isClean {
-                step()
+                try step()
                 if Model.shouldAudit(op: op, of: operations) {
                     verdict.diverged(audit())
                 }
@@ -468,10 +468,10 @@
         var expectedDeaths = 0
         let census: Model.Census
 
-        init(seed: UInt64, census: Model.Census) {
+        init(seed: UInt64, census: Model.Census) throws(Memory.Pool.Error) {
             var rng = Model.Random(seed: seed)
             let capacity = 2 + rng.below(11)
-            self.store = Slots<Model.Element.Tracked>.create(
+            self.store = try Slots<Model.Element.Tracked>(
                 slotCapacity: typedCount(capacity)
             )
             self.model = Reference(capacity: capacity)
@@ -548,10 +548,10 @@
             expectedDeaths += 1
         }
 
-        mutating func growStore() {
+        mutating func growStore() throws(Memory.Pool.Error) {
             let target = model.capacity + 1 + rng.below(6)
             verdict.record("grow \(model.capacity)→\(target)")
-            store.reserve(minimum: typedCount(target))
+            try store.reserve(minimum: typedCount(target))
             model.grow(to: target)
         }
 
@@ -592,7 +592,7 @@
             return findings
         }
 
-        mutating func step() {
+        mutating func step() throws(Memory.Pool.Error) {
             var branch = rng.below(100)
 
             if model.stale.isEmpty, branch >= 52, branch < 60 { branch = 60 }
@@ -606,16 +606,16 @@
             case 60..<72: readLive()
             case 72..<80: mutateLive()
             case 80..<86: seamMove()
-            case 86..<90: growStore()
+            case 86..<90: try growStore()
             default: wipe()
             }
         }
 
-        mutating func run() {
+        mutating func run() throws(Memory.Pool.Error) {
             let operations = Model.operations(default: 800)
             var op = 0
             while op < operations, verdict.isClean {
-                step()
+                try step()
                 if Model.shouldAudit(op: op, of: operations) {
                     verdict.diverged(audit())
                 }
@@ -628,16 +628,16 @@
         }
     }
 
-    private func runTrivialStream(seed: UInt64) -> Model.Verdict {
-        var stream = TrivialStream(seed: seed)
-        stream.run()
+    private func runTrivialStream(seed: UInt64) throws(Memory.Pool.Error) -> Model.Verdict {
+        var stream = try TrivialStream(seed: seed)
+        try stream.run()
         return stream.finish()
     }
 
-    private func runRefcountedStream(seed: UInt64) -> Model.Verdict {
+    private func runRefcountedStream(seed: UInt64) throws(Memory.Pool.Error) -> Model.Verdict {
         let census = Model.Census()
-        var stream = RefcountedStream(seed: seed, census: census)
-        stream.run()
+        var stream = try RefcountedStream(seed: seed, census: census)
+        try stream.run()
         let (finished, expectedDeaths, liveAtEnd) = stream.finish()
         var verdict = finished
 
@@ -654,10 +654,10 @@
         return verdict
     }
 
-    private func runMoveOnlyStream(seed: UInt64) -> Model.Verdict {
+    private func runMoveOnlyStream(seed: UInt64) throws(Memory.Pool.Error) -> Model.Verdict {
         let census = Model.Census()
-        var stream = MoveOnlyStream(seed: seed, census: census)
-        stream.run()
+        var stream = try MoveOnlyStream(seed: seed, census: census)
+        try stream.run()
         let (finished, expectedDeaths, liveAtEnd) = stream.finish()
         var verdict = finished
 
@@ -687,34 +687,34 @@
 
     extension `Storage.Generational Model Tests`.`Storage.Generational Model`.Integration {
         @Test(arguments: Model.seeds(default: [0x6E4E_2A71, 0x0A2E_4A01, 0x5107_3A92]))
-        func `trivial ledger stream matches the (occupied, generation) reference`(seed: UInt64) {
-            let verdict = runTrivialStream(seed: seed)
+        func `trivial ledger stream matches the (occupied, generation) reference`(seed: UInt64) throws {
+            let verdict = try runTrivialStream(seed: seed)
             #expect(verdict.isClean, Comment(rawValue: verdict.report))
         }
 
         @Test(arguments: Model.seeds(default: [0x2EFC_0017, 0xCAFE_D00D]))
-        func `refcounted ledger stream stays exact through grow and mutate`(seed: UInt64) {
-            let verdict = runRefcountedStream(seed: seed)
+        func `refcounted ledger stream stays exact through grow and mutate`(seed: UInt64) throws {
+            let verdict = try runRefcountedStream(seed: seed)
             #expect(verdict.isClean, Comment(rawValue: verdict.report))
         }
 
         @Test(arguments: Model.seeds(default: [0x303E_0517, 0xDEAD_B017]))
-        func `move-only ledger stream tears down exactly through relocation`(seed: UInt64) {
-            let verdict = runMoveOnlyStream(seed: seed)
+        func `move-only ledger stream tears down exactly through relocation`(seed: UInt64) throws {
+            let verdict = try runMoveOnlyStream(seed: seed)
             #expect(verdict.isClean, Comment(rawValue: verdict.report))
         }
     }
 
     extension `Storage.Generational Model Tests`.`Storage.Generational Model`.Unit {
         @Test
-        func `grow preserves live handles, stale handles, and the incarnation history`() {
-            var store = Slots<Int>.create(slotCapacity: typedCount(3))
+        func `grow preserves live handles, stale handles, and the incarnation history`() throws {
+            var store = try Slots<Int>(slotCapacity: typedCount(3))
             let a = store.insert(10)
             let b = store.insert(20)
             let c = store.insert(30)
             _ = store.remove(b)
 
-            store.reserve(minimum: typedCount(8))
+            try store.reserve(minimum: typedCount(8))
 
             let capacity = store.capacity
             #expect(capacity == typedCount(8))
@@ -745,8 +745,8 @@
         }
 
         @Test
-        func `generation continuity across reuse: the capacity-1 forced cycle`() {
-            var store = Slots<Int>.create(slotCapacity: typedCount(1))
+        func `generation continuity across reuse: the capacity-1 forced cycle`() throws {
+            var store = try Slots<Int>(slotCapacity: typedCount(1))
             let first = store.insert(1)
             #expect(first.generation == 0)
             let one = store.remove(first)
@@ -765,10 +765,10 @@
 
     extension `Storage.Generational Model Tests`.`Storage.Generational Model`.`Edge Case` {
         @Test
-        func `a stale handle over a REUSED slot never aliases the new occupant`() {
+        func `a stale handle over a REUSED slot never aliases the new occupant`() throws {
             let census = Model.Census()
             do {
-                var store = Slots<Model.Element.Tracked>.create(slotCapacity: typedCount(1))
+                var store = try Slots<Model.Element.Tracked>(slotCapacity: typedCount(1))
                 let first = store.insert(Model.Element.Tracked(id: 1, census: census))
                 if let removed = store.remove(first) {
                     let id = removed.id
@@ -789,8 +789,8 @@
         }
 
         @Test
-        func `removeAll stales everything; reuse mints at bumped generations`() {
-            var store = Slots<Int>.create(slotCapacity: typedCount(4))
+        func `removeAll stales everything; reuse mints at bumped generations`() throws {
+            var store = try Slots<Int>(slotCapacity: typedCount(4))
             let handles = [store.insert(0), store.insert(1), store.insert(2)]
             store.removeAll()
             let empty = store.isEmpty
@@ -806,8 +806,8 @@
         }
 
         @Test
-        func `the capacity boundary: remove-then-insert cycles at full`() {
-            var store = Slots<Int>.create(slotCapacity: typedCount(2))
+        func `the capacity boundary: remove-then-insert cycles at full`() throws {
+            var store = try Slots<Int>(slotCapacity: typedCount(2))
             let a = store.insert(1)
             _ = store.insert(2)
             let count = store.count

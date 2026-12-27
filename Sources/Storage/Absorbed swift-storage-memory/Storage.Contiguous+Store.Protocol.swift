@@ -32,11 +32,6 @@
     extension Storage.Contiguous where Allocation: Memory.Region & ~Copyable, Element: ~Copyable {
 
         @inlinable
-        public mutating func deinitialize(at slot: Index<Element>) {
-            unsafe _ptr(at: slot).deinitialize(count: 1)
-        }
-
-        @inlinable
         public mutating func deinitialize(range: Swift::Range<Index<Element>>) {
             unsafe _slots(range).deinitialize()
         }
@@ -48,10 +43,12 @@
             count: Index<Element>.Count
         ) {
             guard count > .zero, source != destination else { return }
-            _ = unsafe _slots(destination..<destination.advance.saturating(by: count))
-                .moveInitialize(fromContentsOf: _slots(source..<source.advance.saturating(by: count)))
+            let length = Self._number(count)
+            _ = unsafe _slots(from: Self._number(destination), count: length)
+                .moveInitialize(fromContentsOf: _slots(from: Self._number(source), count: length))
         }
 
+        @unsafe
         @inlinable
         public mutating func move(to destination: inout Self, count: Index<Element>.Count) {
             _ = unsafe destination._slots(first: count).moveInitialize(fromContentsOf: _slots(first: count))
@@ -65,6 +62,7 @@
             unsafe _slots(first: capacity).initialize(repeating: copy element)
         }
 
+        @unsafe
         @inlinable
         public func copy(to destination: inout Self, count: Index<Element>.Count) {
             _ = unsafe destination._slots(first: count).initialize(fromContentsOf: _slots(first: count))

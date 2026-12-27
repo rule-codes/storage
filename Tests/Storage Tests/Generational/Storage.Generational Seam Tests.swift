@@ -21,8 +21,8 @@
             @Suite struct Integration {}
 
             @Test
-            func `the generational column obeys the seam ledger laws`() {
-                var storage = Slots<Int>.create(slotCapacity: typedCount(4))
+            func `the generational column obeys the seam ledger laws`() throws {
+                var storage = try Slots<Int>(slotCapacity: typedCount(4))
                 let capacity = storage.capacity
 
                 #expect(storage.count == typedCount(0))
@@ -41,8 +41,8 @@
             }
 
             @Test
-            func `a fresh pool hands out slots densely (the initialize domain)`() {
-                var s = Slots<Int>.create(slotCapacity: typedCount(4))
+            func `a fresh pool hands out slots densely (the initialize domain)`() throws {
+                var s = try Slots<Int>(slotCapacity: typedCount(4))
                 let h0 = s.insert(10)
                 let h1 = s.insert(20)
                 let h2 = s.insert(30)
@@ -61,8 +61,8 @@
             @Suite struct Integration {}
 
             @Test
-            func `positional move vacates the slot and stales outstanding handles`() {
-                var s = Slots<Int>.create(slotCapacity: typedCount(4))
+            func `positional move vacates the slot and stales outstanding handles`() throws {
+                var s = try Slots<Int>(slotCapacity: typedCount(4))
                 let h0 = s.insert(7)
                 let h1 = s.insert(8)
                 let moved = s.move(at: typedIndex(0))
@@ -78,8 +78,8 @@
             }
 
             @Test
-            func `removeAll drains every occupied slot and stales all handles`() {
-                var s = Slots<Int>.create(slotCapacity: typedCount(4))
+            func `removeAll drains every occupied slot and stales all handles`() throws {
+                var s = try Slots<Int>(slotCapacity: typedCount(4))
                 let h0 = s.insert(1)
                 _ = s.insert(2)
                 s.removeAll()
@@ -102,8 +102,8 @@
             @Suite struct Integration {}
 
             @Test
-            func `clone preserves indices, occupancy, AND generations — live and stale alike`() {
-                var s = Slots<Int>.create(slotCapacity: typedCount(4))
+            func `clone preserves indices, occupancy, AND generations — live and stale alike`() throws {
+                var s = try Slots<Int>(slotCapacity: typedCount(4))
                 let h0 = s.insert(10)
                 let h1 = s.insert(20)
                 _ = s.remove(h0)
@@ -122,8 +122,8 @@
             }
 
             @Test
-            func `the clone's pool state matches occupancy (inserts go to genuinely-free slots)`() {
-                var s = Slots<Int>.create(slotCapacity: typedCount(3))
+            func `the clone's pool state matches occupancy (inserts go to genuinely-free slots)`() throws {
+                var s = try Slots<Int>(slotCapacity: typedCount(3))
                 let h0 = s.insert(1)
                 _ = s.insert(2)
                 _ = s.remove(h0)
@@ -146,24 +146,126 @@
             @Test(.timeLimit(.minutes(1)))
             func `insert traps when every slot is full`() async {
                 await #expect(processExitsWith: .failure) {
-                    var s = Slots<Int>.create(slotCapacity: typedCount(2))
+                    var s = try Slots<Int>(slotCapacity: typedCount(2))
                     _ = s.insert(1)
                     _ = s.insert(2)
                     _ = s.insert(3)
                 }
             }
 
+            @Test(arguments: [0, UInt(Int.max) / 8 + 1, UInt(Int.max) + 1, UInt.max])
+            func `a capacity of no slots or of more bytes than Int holds is refused`(capacity: UInt) {
+                #expect(throws: Memory.Pool.Error.invalidCapacity) {
+                    _ = try Slots<Int>(slotCapacity: Tagged<Int, Cardinal>(capacity))
+                }
+            }
+
+            @Test
+            func `a refused reserve leaves every element where it was`() throws {
+                var s = try Slots<Int>(slotCapacity: typedCount(2))
+                let handle = s.insert(7)
+                #expect(throws: Memory.Pool.Error.invalidCapacity) {
+                    try s.reserve(minimum: Tagged<Int, Cardinal>(UInt(Int.max)))
+                }
+                let read = s[handle]
+                #expect(read == 7)
+                #expect(s.capacity == typedCount(2))
+            }
+
+            @Test(.timeLimit(.minutes(1)))
+            func `reading a vacant slot traps`() async {
+                await #expect(processExitsWith: .failure) {
+                    var s = try Slots<Int>(slotCapacity: typedCount(2))
+                    let stale = s.insert(1)
+                    _ = s.remove(stale)
+                    _ = s[typedIndex(0)]
+                }
+            }
+
+            @Test(.timeLimit(.minutes(1)))
+            func `writing a vacant slot traps`() async {
+                await #expect(processExitsWith: .failure) {
+                    var s = try Slots<Int>(slotCapacity: typedCount(2))
+                    let stale = s.insert(1)
+                    _ = s.remove(stale)
+                    s[typedIndex(0)] = 2
+                }
+            }
+
+            @Test(.timeLimit(.minutes(1)))
+            func `moving out of a vacant slot traps`() async {
+                await #expect(processExitsWith: .failure) {
+                    var s = try Slots<Int>(slotCapacity: typedCount(2))
+                    let stale = s.insert(1)
+                    _ = s.remove(stale)
+                    _ = s.move(at: typedIndex(0))
+                }
+            }
+
+            @Test(.timeLimit(.minutes(1)))
+            func `reading through a stale handle traps`() async {
+                await #expect(processExitsWith: .failure) {
+                    var s = try Slots<Int>(slotCapacity: typedCount(2))
+                    let stale = s.insert(1)
+                    _ = s.remove(stale)
+                    _ = s.insert(2)
+                    _ = s[stale]
+                }
+            }
+
+            @Test(.timeLimit(.minutes(1)))
+            func `writing through a stale handle traps`() async {
+                await #expect(processExitsWith: .failure) {
+                    var s = try Slots<Int>(slotCapacity: typedCount(2))
+                    let stale = s.insert(1)
+                    _ = s.remove(stale)
+                    _ = s.insert(2)
+                    s[stale] = 3
+                }
+            }
+
+            @Test
+            func `a slot at or past the capacity has no handle`() throws {
+                var s = try Slots<Int>(slotCapacity: typedCount(1))
+                _ = s.insert(1)
+                #expect(s.handle(at: typedIndex(1)) == nil)
+                #expect(s.handle(at: Index<Int>(_unchecked: Ordinal(UInt.max))) == nil)
+            }
+
+            @Test
+            func `a slot moved out of is free for the next element`() throws {
+                var s = try Slots<Int>(slotCapacity: typedCount(2))
+                _ = s.insert(1)
+                _ = s.insert(2)
+                _ = s.move(at: typedIndex(0))
+                let handle = s.insert(3)
+                #expect(handle.index == 0)
+            }
+
+            @Test
+            func `reserve at the capacity keeps the order in which free slots are taken`() throws {
+                var s = try Slots<Int>(slotCapacity: typedCount(3))
+                let first = s.insert(1)
+                let second = s.insert(2)
+                _ = s.insert(3)
+                _ = s.remove(first)
+                _ = s.remove(second)
+                try s.reserve(minimum: typedCount(3))
+                let next = s.insert(4)
+                #expect(next.index == 1)
+            }
+
             @Test(.timeLimit(.minutes(1)))
             func `initialize traps at a slot other than the pool's next one`() async {
                 await #expect(processExitsWith: .failure) {
-                    var s = Slots<Int>.create(slotCapacity: typedCount(4))
+                    var s = try Slots<Int>(slotCapacity: typedCount(4))
                     s.initialize(at: typedIndex(2), to: 10)
                 }
             }
 
             @Test
-            func `initialize at the pool's next slot after a removal reuses that slot`() {
-                var s = Slots<Int>.create(slotCapacity: typedCount(4))
+            func `initialize at the pool's next slot after a removal reuses that slot`() throws {
+                var s = try Slots<Int>(slotCapacity: typedCount(4))
                 _ = s.insert(1)
                 let h1 = s.insert(2)
                 _ = s.insert(3)

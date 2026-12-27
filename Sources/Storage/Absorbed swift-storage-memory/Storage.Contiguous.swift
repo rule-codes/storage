@@ -32,7 +32,7 @@
         @inlinable
         package func _ptr(at slot: Index<Element>) -> UnsafeMutablePointer<Element> {
             let offset = Self._number(slot)
-            precondition(offset >= 0 && offset < Self._number(capacity))
+            precondition(UInt(bitPattern: offset) < UInt(bitPattern: Self._number(capacity)))
             return unsafe _base + offset
         }
 
@@ -49,16 +49,24 @@
         @inlinable
         package func _slots(_ range: Swift::Range<Index<Element>>) -> UnsafeMutableBufferPointer<Element> {
             let lower = Self._number(range.lowerBound)
-            let upper = Self._number(range.upperBound)
-            precondition(lower == upper || upper <= Self._number(capacity))
-            return unsafe UnsafeMutableBufferPointer(start: _base + lower, count: upper - lower)
+            let count = Self._number(range.upperBound) &- lower
+            return count == 0
+                ? unsafe UnsafeMutableBufferPointer(start: nil, count: 0)
+                : unsafe _slots(from: lower, count: count)
         }
 
         @inlinable
         package func _slots(first count: Index<Element>.Count) -> UnsafeMutableBufferPointer<Element> {
             let length = Self._number(count)
-            precondition(length <= Self._number(capacity))
+            precondition(length >= 0 && length <= Self._number(capacity))
             return unsafe UnsafeMutableBufferPointer(start: _base, count: length)
+        }
+
+        @inlinable
+        package func _slots(from lower: Int, count: Int) -> UnsafeMutableBufferPointer<Element> {
+            let end = UInt(bitPattern: lower) &+ UInt(bitPattern: count)
+            precondition(lower | count >= 0 && end <= UInt(bitPattern: Self._number(capacity)))
+            return unsafe UnsafeMutableBufferPointer(start: _base + lower, count: count)
         }
     }
 
@@ -66,23 +74,12 @@
 
         @inlinable
         public var capacity: Tagged<Element, Cardinal> {
-            let bytes = Int(bitPattern: allocation.capacity)
-            return Tagged<Element, Cardinal>(UInt(bytes / MemoryLayout<Element>.stride))
+            let bytes = UInt(bitPattern: Int(bitPattern: allocation.capacity))
+            return Tagged<Element, Cardinal>(bytes / UInt(MemoryLayout<Element>.stride))
         }
     }
 
     extension Storage.Contiguous where Allocation: ~Copyable, Element: ~Copyable {
-
-        @inlinable
-        public static func create<Resource: Memory.Growable & ~Copyable>(
-            minimumCapacity: Tagged<Element, Cardinal>
-        ) -> Self where Allocation == Memory.Allocator<Resource> {
-            do {
-                return try Self(minimumCapacity: minimumCapacity)
-            } catch {
-                preconditionFailure()
-            }
-        }
 
         @inlinable
         public init<Resource: Memory.Growable & ~Copyable>(
@@ -95,7 +92,7 @@
             guard capacity >= 0, !overflowed else {
                 throw .overflow(capacity: capacity, stride: MemoryLayout<Element>.stride)
             }
-            let byteCount = Memory.Address.Count(UInt(capacityInBytes))
+            let byteCount = Memory.Address.Count(UInt(bitPattern: capacityInBytes))
 
             let alignment = Memory.Alignment(of: Element.self)
             let allocation = Memory.Allocator(Resource(byteCount: byteCount, alignment: alignment))
@@ -105,12 +102,15 @@
 
     extension Storage.Contiguous where Allocation: ~Copyable, Element: Copyable {
 
+        @unsafe
         @inlinable
         public borrowing func copy<Resource: Memory.Growable & ~Copyable>(
             _ initialization: Store.Initialization<Element>
         ) -> Self
         where Allocation == Memory.Allocator<Resource> {
-            let out = Self.create(minimumCapacity: capacity)
+            let alignment = Memory.Alignment(of: Element.self)
+            let resource = Resource(byteCount: allocation.capacity, alignment: alignment)
+            let out = Self(allocation: Memory.Allocator(resource))
             initialization.forEach { range in
                 _ = unsafe out._slots(range).initialize(fromContentsOf: _slots(range))
             }
