@@ -89,7 +89,7 @@
             count: Index<Element>.Count
         ) -> UnsafeMutableBufferPointer<Element> {
             let distance = Int(bitPattern: offset)
-            let first = unsafe (UnsafeMutableRawPointer(base) + distance).assumingMemoryBound(to: Element.self)
+            let first = unsafe (UnsafeMutableRawPointer(unchecked: base) + distance).assumingMemoryBound(to: Element.self)
             return unsafe UnsafeMutableBufferPointer(start: first, count: Int(bitPattern: count))
         }
 
@@ -106,7 +106,7 @@
 
         @inlinable
         internal var _header: UnsafeMutablePointer<Header> {
-            unsafe UnsafeMutableRawPointer(_base).assumingMemoryBound(to: Header.self)
+            unsafe UnsafeMutableRawPointer(unchecked: _base).assumingMemoryBound(to: Header.self)
         }
 
         @inlinable
@@ -129,7 +129,7 @@
             var output = unsafe Span<Element>.Output(buffer: slots, initializedCount: 0)
             try body(&output)
             let initialized = unsafe output._committed(to: slots)
-            unsafe UnsafeMutableRawPointer(allocation.base)
+            unsafe UnsafeMutableRawPointer(unchecked: allocation.base)
                 .assumingMemoryBound(to: Header.self)
                 .initialize(to: header)
             self._allocation = consume allocation

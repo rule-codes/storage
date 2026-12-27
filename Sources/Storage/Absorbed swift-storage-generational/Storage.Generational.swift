@@ -38,7 +38,7 @@
                 let alignment = Memory.Alignment(of: Int.self)
                 let tokens = Memory.Heap(byteCount: tokenBytes, alignment: alignment)
 
-                unsafe UnsafeMutableRawPointer(tokens.base).initializeMemory(
+                unsafe UnsafeMutableRawPointer(unchecked: tokens.base).initializeMemory(
                     as: Int.self,
                     repeating: 0,
                     count: slotCount
@@ -70,7 +70,7 @@
 
         @inlinable
         internal func _tokenPtr() -> UnsafeMutablePointer<Int> {
-            unsafe UnsafeMutableRawPointer(_tokens.base).assumingMemoryBound(to: Int.self)
+            unsafe UnsafeMutableRawPointer(unchecked: _tokens.base).assumingMemoryBound(to: Int.self)
         }
 
         @inlinable

@@ -96,7 +96,7 @@
                 let raw = unsafe storage.take().take()
                 #expect(tally.destroyed.isEmpty)
                 let again = unsafe Headed<Token, Token>(
-                    adopting: Memory.Heap(adopting: raw.base, capacity: raw.capacity),
+                    adopting: Memory.Heap(adopting: UnsafeMutableRawBufferPointer(start: raw.base, count: Int(bitPattern: raw.capacity))),
                     count: 2
                 )
                 #expect(again.header.number == 0)
@@ -132,7 +132,7 @@
             }
 
             var storage = unsafe Headed<storage_samples, UInt16>(
-                adopting: Memory.Heap(adopting: memory.base, capacity: memory.capacity),
+                adopting: Memory.Heap(adopting: UnsafeMutableRawBufferPointer(start: memory.base, count: Int(bitPattern: memory.capacity))),
                 count: 4
             )
             #expect(storage.header.count == 4)
@@ -142,7 +142,7 @@
             elements[3] = 100
 
             let heap = unsafe storage.take()
-            let base = unsafe UnsafeRawPointer(UnsafeMutableRawPointer(heap.base))
+            let base = unsafe UnsafeRawPointer(UnsafeMutableRawPointer(unchecked: heap.base))
             #expect(unsafe storage_samples_scale(base) == 10)
             #expect(unsafe storage_samples_value(base, 0) == 1)
             #expect(unsafe storage_samples_value(base, 3) == 100)
@@ -157,7 +157,7 @@
         @Test func `a stated offset puts the elements where it says`() {
             let heap = Memory.Heap(byteCount: 40, alignment: .`8`)
             let base = heap.base
-            let raw = unsafe UnsafeMutableRawPointer(base)
+            let raw = unsafe UnsafeMutableRawPointer(unchecked: base)
             unsafe raw.storeBytes(of: 7, as: UInt64.self)
             unsafe (raw + 24).storeBytes(of: 11, as: UInt64.self)
             unsafe (raw + 32).storeBytes(of: 13, as: UInt64.self)
@@ -207,7 +207,7 @@
         @Test func `an allocation less aligned than its layout is refused`() async {
             await #expect(processExitsWith: .failure) {
                 let heap = Memory.Heap(byteCount: 32, alignment: .`16`)
-                let inner = unsafe Memory.Heap(adopting: UnsafeMutableRawPointer(heap.base) + 1, capacity: 31)
+                let inner = unsafe Memory.Heap(adopting: UnsafeMutableRawBufferPointer(start: UnsafeMutableRawPointer(unchecked: heap.base) + 1, count: 31))
                 _ = unsafe Storage<Memory.Heap>.Headed<UInt64, UInt8>(adopting: inner, count: 1).take().take()
             }
         }
@@ -215,7 +215,7 @@
         @Test func `a stated offset over an allocation that misaligns the header is refused`() async {
             await #expect(processExitsWith: .failure) {
                 let heap = Memory.Heap(byteCount: 32, alignment: .`16`)
-                let inner = unsafe Memory.Heap(adopting: UnsafeMutableRawPointer(heap.base) + 1, capacity: 31)
+                let inner = unsafe Memory.Heap(adopting: UnsafeMutableRawBufferPointer(start: UnsafeMutableRawPointer(unchecked: heap.base) + 1, count: 31))
                 _ = unsafe Storage<Memory.Heap>.Headed<UInt64, UInt8>(adopting: inner, count: 1, offset: 8).take().take()
             }
         }
@@ -272,7 +272,7 @@
 
         @Test func `a stated offset with exactly the bytes of its elements is taken, and one element more is refused`() async {
             let heap = Memory.Heap(byteCount: 16, alignment: .`8`)
-            unsafe UnsafeMutableRawPointer(heap.base).initializeMemory(as: UInt64.self, repeating: 3, count: 2)
+            unsafe UnsafeMutableRawPointer(unchecked: heap.base).initializeMemory(as: UInt64.self, repeating: 3, count: 2)
             let storage = unsafe Headed<UInt64, UInt64>(adopting: heap, count: 1, offset: 8)
             #expect(storage.span[0] == 3)
             await #expect(processExitsWith: .failure) {
