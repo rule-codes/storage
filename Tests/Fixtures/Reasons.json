@@ -1,45 +1,38 @@
 [
   {
     "place": "Sources/Storage/Absorbed swift-storage-generational/Storage.Generational+Store.Protocol.swift initialize call",
-    "digest": "8f989eb119daff71-a5b75beb7f32c127",
+    "digest": "3ecdca384b6deb0d-290cc8d421650df7",
     "claim": "precondition",
     "reason": "The signature is fixed: Store.Protocol asks for this member and lets it neither fail nor return nothing. A slot must be free, and count and capacity tell the caller beforehand.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-generational/Storage.Generational+Store.Protocol.swift initialize precondition",
-    "digest": "86a59e2066114f96-a5b75beb7f32c127",
+    "digest": "bda148da607cbd4d-290cc8d421650df7",
     "claim": "precondition",
     "reason": "The signature is fixed: Store.Protocol asks for this member and lets it neither fail nor return nothing. The slot must be the one the pool gives next, as the pool and not the caller chooses it.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-generational/Storage.Generational+Store.Protocol.swift move precondition",
-    "digest": "7859a70736db1bbd-03c286524d813d3c",
+    "digest": "77a54b6bd471815f-67b06c26a17396ec",
     "claim": "precondition",
     "reason": "The signature is fixed: Store.Protocol asks for this member and lets it neither fail nor return nothing. The slot must be occupied, and handle(at:) tells the caller beforehand.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-generational/Storage.Generational+Store.Protocol.swift subscript precondition",
-    "digest": "fa43c70c46accf59-c859ed25263f0347",
+    "digest": "1f9cc98e1171062d-35e8b7d7c3eae757",
     "claim": "precondition",
     "reason": "The signature is fixed: Store.Protocol asks for this member and lets it neither fail nor return nothing. The slot must be occupied, and handle(at:) tells the caller beforehand.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-generational/Storage.Generational+Store.Protocol.swift subscript precondition",
-    "digest": "04376b5e0860f3b7-c859ed25263f0347",
+    "digest": "cac0c0521617cb94-35e8b7d7c3eae757",
     "claim": "precondition",
     "reason": "The signature is fixed: Store.Protocol asks for this member and lets it neither fail nor return nothing. The slot must be occupied, and handle(at:) tells the caller beforehand.",
-    "writer": 9848
-  },
-  {
-    "place": "Sources/Storage/Absorbed swift-storage-generational/Storage.Generational.swift Storage.Generational._allocate unrun",
-    "digest": "fa5194b4ee0ad713",
-    "claim": "unreachable",
-    "reason": "allocate() of the pool throws where no slot is free, and else gives a slot of the _slotCount slots that init(slotCapacity:) carves, so _indices holds it. The line keeps a slot from outside the ledger away from _tokenPtr(), which writes unchecked.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-generational/Storage.Generational.swift Storage.Generational._deallocate unrun",
@@ -57,290 +50,332 @@
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-generational/Storage.Generational.swift _allocate precondition",
-    "digest": "a9007a344f2dfc1c-45e6aa087c0b43d8",
+    "digest": "a9007a344f2dfc1c-c0d8a51dcbc5f402",
     "claim": "precondition",
     "reason": "_allocate() serves insert(_:), whose signature Store.Generational.Protocol fixes without a way to fail: a slot must be free. count and capacity tell the caller beforehand.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-generational/Storage.Generational.swift _allocateAll call",
-    "digest": "e391d7ec8d4f9d9e-45e6aa087c0b43d8",
+    "digest": "e391d7ec8d4f9d9e-c0d8a51dcbc5f402",
     "claim": "safe",
     "reason": "_allocateAll() is called only in clone() and reserve(minimum:), on a store that init(slotCapacity:) made just before: none of its _slotCount slots is taken, and the loop over _indices takes _slotCount of them.",
-    "writer": 9848
+    "writer": 10561
+  },
+  {
+    "place": "Sources/Storage/Absorbed swift-storage-generational/Storage.Generational.swift _deallocate call",
+    "digest": "2c0c9f3dc3afae08-699c04679f9f0f92",
+    "claim": "safe",
+    "reason": "_deallocate(_:) gets only a slot below _slotCount: from _vacate(_:), whose callers test the slot first, and from _deallocateVacant(), which counts down from _slotCount. The pool was carved by init(slotCapacity:) with room for _slotCount slots, so the slot has an address in its backing.",
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-generational/Storage.Generational.swift _indices range",
-    "digest": "5125845cf64b4fa4-5d599752cf49d1c1",
+    "digest": "5125845cf64b4fa4-8d87d103822cd743",
     "claim": "safe",
     "reason": "_slotCount is a let that only init(allocation:slotCount:) writes, and its only call is in init(slotCapacity:), after its guard slotCount > 0.",
-    "writer": 9848
+    "writer": 10561
+  },
+  {
+    "place": "Sources/Storage/Absorbed swift-storage-generational/Storage.Generational.swift _ptr call",
+    "digest": "f4781d7223a44cc7-a5f6957d5a467da1",
+    "claim": "safe",
+    "reason": "Every caller of _ptr(at:) hands over a slot below _slotCount: the subscript after precondition(contains(handle)), the Store.Protocol members after _holds(_:), insert(_:) with the slot _allocate() takes from _indices, and the loops by their bounds. The pool holds that many slots: init(slotCapacity:) carves slotSize * slotCount bytes, and slotSize is a multiple of the alignment, so none is rounded away.",
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-generational/Storage.Generational.swift _token index",
-    "digest": "47206334326f2c32-105a86fb74b4fcdb",
+    "digest": "3e641decd6f62b13-deea64bdbeabc031",
     "claim": "safe",
     "reason": "Every caller hands over a slot of _indices: _holds(_:) tests i >= 0 and i < _slotCount first, _allocate() returns only a slot that _indices contains, and the loops run over _indices or count down from _slotCount. _tokenSpan has _slotCount elements.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-generational/Storage.Generational.swift _tokenSpan precondition",
-    "digest": "07e4fa142f981dbb-84100042cad54cf0",
+    "digest": "45dd2c6809dc2050-f81585cdc56adac2",
     "claim": "safe",
     "reason": "_slotCount is a let that only init(allocation:slotCount:) writes, and its only call is in init(slotCapacity:), after its guard slotCount > 0.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-generational/Storage.Generational.swift clone precondition",
-    "digest": "b6844fb588e78355-452d72caf9e5e44e",
+    "digest": "d260c1b40790fe2f-498de1ecdcef037e",
     "claim": "safe",
     "reason": "init(slotCapacity:) throws only for a capacity that its guard refuses or that makes no pool. clone() hands over its own capacity, _slotCount, with which init(slotCapacity:) made this store.",
-    "writer": 9848
+    "writer": 10561
+  },
+  {
+    "place": "Sources/Storage/Absorbed swift-storage-generational/Storage.Generational.swift init call",
+    "digest": "fd0932ebc6a5290a-67207719a0ee3f31",
+    "claim": "safe",
+    "reason": "The byte count is slotCount times the stride of Int and fits an Int: init(allocation:slotCount:) is called only by init(slotCapacity:), after its guard !bytes.overflow holds slotSize * slotCount within an Int, and slotSize is at least the size of an index, which is that of Int. The alignment is that of Int.",
+    "writer": 10561
+  },
+  {
+    "place": "Sources/Storage/Absorbed swift-storage-generational/Storage.Generational.swift init call",
+    "digest": "9e8a213755a3ff65-9f2148dd2bf66d8f",
+    "claim": "safe",
+    "reason": "The byte count is not negative and has not overflowed, by the guard slotCount > 0, !bytes.overflow above it, and the alignment is that of Element.",
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-generational/Storage.Generational.swift init precondition",
-    "digest": "7aaa2ccb58064827-5a4e14c54f855eef",
+    "digest": "c27b2a65ba0d8c83-67207719a0ee3f31",
     "claim": "safe",
     "reason": "The only call of init(allocation:slotCount:) is in init(slotCapacity:), after its guard slotCount > 0.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-generational/Storage.Generational.swift insert call",
-    "digest": "84c453ba49209789-a5b75beb7f32c127",
+    "digest": "971405cd26697c9e-290cc8d421650df7",
     "claim": "precondition",
     "reason": "The signature is fixed: Store.Generational.Protocol asks for insert(_:) and lets it neither fail nor return nothing. A slot must be free, and count and capacity tell the caller beforehand.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-generational/Storage.Generational.swift subscript precondition",
-    "digest": "60b5d5f9e4502a81-d7856e6611724c7b",
+    "digest": "6919dc716a5ca06b-aa7950767c30fe2b",
     "claim": "precondition",
     "reason": "The signature is fixed: Store.Generational.Protocol asks for the subscript by a handle and lets it neither fail nor return nothing. The handle must be live, and contains(_:) tells the caller beforehand.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-generational/Storage.Generational.swift subscript precondition",
-    "digest": "7e12a290e4606397-d7856e6611724c7b",
+    "digest": "7657405dab20014f-aa7950767c30fe2b",
     "claim": "precondition",
     "reason": "The signature is fixed: Store.Generational.Protocol asks for the subscript by a handle and lets it neither fail nor return nothing. The handle must be live, and contains(_:) tells the caller beforehand.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous+Store.Contiguous.Protocol.swift append call",
-    "digest": "321b78a3fb38d32f-5eb5379e43c9b021",
+    "digest": "76e4e0dc72d94b8b-5eb5379e43c9b021",
     "claim": "precondition",
     "reason": "The condition belongs to the declaration, append(count:addingCapacity:initializingWith:), marked @unsafe: the caller states how many slots hold an element and how many more it fills, together at most the capacity. The body's error type is the caller's own, so the method has no error of its own to throw.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous+Store.Contiguous.Protocol.swift edit call",
-    "digest": "537c56f36888cbca-5eb5379e43c9b021",
+    "digest": "7762efeac10976ea-5eb5379e43c9b021",
     "claim": "safe",
     "reason": "The precondition in _slots(first:) holds the count to the capacity, and edit(count:_:) hands over the capacity itself, which nothing changes in between.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous+Store.Contiguous.Protocol.swift edit precondition",
-    "digest": "e958fa053f993159-5eb5379e43c9b021",
+    "digest": "756357bbeb7baadb-5eb5379e43c9b021",
     "claim": "precondition",
     "reason": "The condition belongs to the declaration, edit(count:_:), marked @unsafe: the caller states how many leading slots hold an element. The body's error type is the caller's own, so the method has no error of its own to throw.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous+Store.Contiguous.Protocol.swift mutableSpan call",
-    "digest": "2dddde882f95af47-4a5d586753030bd0",
+    "digest": "43270ebfd2f9fba6-4a5d586753030bd0",
     "claim": "precondition",
     "reason": "The signature is fixed: Store.Contiguous.Protocol asks for this member and lets it neither fail nor return nothing. The count must not pass the capacity.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous+Store.Contiguous.Protocol.swift span call",
-    "digest": "0777b15eb8b808a6-4a5d586753030bd0",
+    "digest": "00a1a21dd88fff19-4a5d586753030bd0",
     "claim": "precondition",
     "reason": "The signature is fixed: Store.Contiguous.Protocol asks for this member and lets it neither fail nor return nothing. The count must not pass the capacity.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous+Store.Protocol.swift copy call",
-    "digest": "35903efc0278d37e-5eb5379e43c9b021",
+    "digest": "5a782fca4c71294f-5eb5379e43c9b021",
     "claim": "precondition",
     "reason": "The condition belongs to the declaration, which is marked @unsafe: the count must not pass the capacity of the destination.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous+Store.Protocol.swift copy call",
-    "digest": "76d40b5ecd21963b-5eb5379e43c9b021",
+    "digest": "1fc5093f63bb3269-5eb5379e43c9b021",
     "claim": "precondition",
     "reason": "The condition belongs to the declaration, which is marked @unsafe: the count must not pass the capacity of this storage.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous+Store.Protocol.swift copy unseen",
-    "digest": "4870c0b2fcdf77e3-5eb5379e43c9b021",
+    "digest": "11a2f39f78310f2b-5eb5379e43c9b021",
     "claim": "safe",
     "reason": "initialize(fromContentsOf:) asks that the source is no longer than the destination. copy(to:count:) makes both buffers with the same count, through _slots(first:).",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous+Store.Protocol.swift deinitialize call",
-    "digest": "12d8ad5c894759d1-5eb5379e43c9b021",
+    "digest": "4fc0095ea410dc36-5eb5379e43c9b021",
     "claim": "precondition",
     "reason": "The signature is fixed: Store.Protocol asks for this member and lets it neither fail nor return nothing. The range must lie within the capacity.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous+Store.Protocol.swift deinitialize unseen",
-    "digest": "2510cbe3e8068dae-5eb5379e43c9b021",
+    "digest": "e3bc71e6672444f7-5eb5379e43c9b021",
     "claim": "safe",
     "reason": "deinitialize() of a buffer takes every count, and one without a base address when it is empty, which is what _slots(_:) gives for an empty range. The precondition in _slots(from:count:) keeps the range within the capacity.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous+Store.Protocol.swift fill call",
-    "digest": "5096e7b3c1828fbb-5eb5379e43c9b021",
+    "digest": "a6a5c0437193f5d9-5eb5379e43c9b021",
     "claim": "safe",
     "reason": "The precondition in _slots(first:) holds the count to the capacity, and fill(with:) hands over the capacity itself.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous+Store.Protocol.swift fill unseen",
-    "digest": "bb7612a12ca45ea9-5eb5379e43c9b021",
+    "digest": "cce0aa78ed21ca6e-5eb5379e43c9b021",
     "claim": "safe",
     "reason": "initialize(repeating:) takes every value and every count: it fills the buffer of capacity slots that _slots(first:) gives.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous+Store.Protocol.swift initialize call",
-    "digest": "1826ca4acc261e63-5eb5379e43c9b021",
+    "digest": "069a1eb1fae6b3d0-5eb5379e43c9b021",
     "claim": "precondition",
     "reason": "The signature is fixed: Store.Protocol asks for this member and lets it neither fail nor return nothing. The slot must be below the capacity.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous+Store.Protocol.swift move call",
-    "digest": "4cc1771d53d94bbd-5eb5379e43c9b021",
+    "digest": "0850f6e3f073b1fc-5eb5379e43c9b021",
     "claim": "precondition",
     "reason": "The signature is fixed: Store.Protocol asks for this member and lets it neither fail nor return nothing. The slot must be below the capacity.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous+Store.Protocol.swift move call",
-    "digest": "50da3117dd9f5d98-5eb5379e43c9b021",
+    "digest": "df96e6940a5f52e6-5eb5379e43c9b021",
     "claim": "precondition",
     "reason": "The condition belongs to the declaration, which is marked @unsafe: the count must not pass the capacity of the destination.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous+Store.Protocol.swift move call",
-    "digest": "72698d907f53b7f6-5eb5379e43c9b021",
+    "digest": "890f72bc179213b3-5eb5379e43c9b021",
     "claim": "precondition",
     "reason": "The condition belongs to the declaration, which is marked @unsafe: the count must not pass the capacity of this storage.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous+Store.Protocol.swift move unseen",
-    "digest": "87f5067393b14ab1-5eb5379e43c9b021",
+    "digest": "daa4b4010c88c51d-5eb5379e43c9b021",
     "claim": "safe",
     "reason": "moveInitialize(fromContentsOf:) asks that the source is no longer than the destination. move(to:count:) makes both buffers with the same count, through _slots(first:).",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous+Store.Protocol.swift moveInitialize call",
-    "digest": "3c38968933d564c0-5eb5379e43c9b021",
+    "digest": "2ea0faae53b92837-5eb5379e43c9b021",
     "claim": "precondition",
     "reason": "The signature is fixed: Store.Protocol asks for this member and lets it neither fail nor return nothing. The run at the source must lie within the capacity.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous+Store.Protocol.swift moveInitialize call",
-    "digest": "65028442c014cde8-5eb5379e43c9b021",
+    "digest": "f55ed0b7247f0928-5eb5379e43c9b021",
     "claim": "precondition",
     "reason": "The signature is fixed: Store.Protocol asks for this member and lets it neither fail nor return nothing. The run at the destination must lie within the capacity.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous+Store.Protocol.swift moveInitialize unseen",
-    "digest": "08897c0c16f43ee3-5eb5379e43c9b021",
+    "digest": "a7d615a5e5048e98-5eb5379e43c9b021",
     "claim": "safe",
     "reason": "moveInitialize(fromContentsOf:) asks that the source is no longer than the destination. moveInitialize(from:to:count:) makes both buffers with the same length, through _slots(from:count:).",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous+Store.Protocol.swift subscript call",
-    "digest": "92f1cf2dd693e031-5eb5379e43c9b021",
+    "digest": "3df272d1935d5597-5eb5379e43c9b021",
     "claim": "precondition",
     "reason": "The signature is fixed: Store.Protocol asks for this member and lets it neither fail nor return nothing. The slot must be below the capacity.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous+Store.Protocol.swift subscript call",
-    "digest": "3a041492df17e75d-5eb5379e43c9b021",
+    "digest": "187d1e93990f0005-5eb5379e43c9b021",
     "claim": "precondition",
     "reason": "The signature is fixed: Store.Protocol asks for this member and lets it neither fail nor return nothing. The slot must be below the capacity.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous.swift _ptr precondition",
-    "digest": "fa22f8d8eeebea50-5c2dbefb18df6367",
+    "digest": "9fb447ef8f412034-5c2dbefb18df6367",
     "claim": "precondition",
     "reason": "_ptr(at:) serves subscript, initialize(at:to:) and move(at:), whose signatures Store.Protocol fixes without a way to fail: the slot must be below the capacity. The test stands once, here, before any memory is touched.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous.swift _slots call",
-    "digest": "404f504d7233b0c0-2bd56fedd5ac5a54",
+    "digest": "09972aa9308c7993-2bd56fedd5ac5a54",
     "claim": "precondition",
     "reason": "_slots(_:) serves deinitialize(range:), whose signature Store.Protocol fixes without a way to fail, and copy(_:), which is marked @unsafe: the range must lie within the capacity.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous.swift _slots precondition",
-    "digest": "1e73987131246f77-4c83610de1b4b4e7",
+    "digest": "e65c2a2fd82b2514-4c83610de1b4b4e7",
     "claim": "precondition",
     "reason": "_slots(first:) serves span(count:) and mutableSpan(count:), whose signatures Store.Contiguous.Protocol fixes without a way to fail, and move(to:count:), copy(to:count:) and edit(count:_:), which are marked @unsafe: the count must not pass the capacity.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous.swift _slots precondition",
-    "digest": "d4b140f78b759c69-fc0964d8c2c35b96",
+    "digest": "554f3383534f2c97-fc0964d8c2c35b96",
     "claim": "safe",
     "reason": "The precondition of _slots(from:count:) one line above asks that lower | count is at least zero, so the sign bit of count is off.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous.swift _slots precondition",
-    "digest": "8d30f950d90d249b-fc0964d8c2c35b96",
+    "digest": "10f11d7b6b45b0dc-fc0964d8c2c35b96",
     "claim": "precondition",
     "reason": "_slots(from:count:) serves deinitialize(range:) and moveInitialize(from:to:count:), whose signatures Store.Protocol fixes without a way to fail, and append and copy(_:), which are marked @unsafe: the run must lie within the capacity.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous.swift copy call",
-    "digest": "e86d794d8510b5ff-5eb5379e43c9b021",
+    "digest": "16809ea73ddc30fb-5eb5379e43c9b021",
     "claim": "precondition",
     "reason": "The condition belongs to the declaration, copy(_:), marked @unsafe: every range of the initialization must lie within the capacity.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous.swift copy call",
-    "digest": "90ff2c6cf5175bd5-5eb5379e43c9b021",
+    "digest": "4487c58cdc43e343-5eb5379e43c9b021",
     "claim": "precondition",
     "reason": "The condition belongs to the declaration, copy(_:), marked @unsafe: every range of the initialization must lie within the capacity.",
-    "writer": 9848
+    "writer": 10561
+  },
+  {
+    "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous.swift copy call",
+    "digest": "0b94a3462563d588-5eb5379e43c9b021",
+    "claim": "precondition",
+    "reason": "The condition belongs to the declaration, copy(_:), marked @unsafe: the initialization lies within the allocation, whose capacity is an extent of memory that is there, and the new resource is asked for the same extent.",
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous.swift copy unseen",
-    "digest": "6dd3c95e0872646e-5eb5379e43c9b021",
+    "digest": "9009950d764e4685-5eb5379e43c9b021",
     "claim": "safe",
     "reason": "initialize(fromContentsOf:) asks that the source is no longer than the destination. copy(_:) makes both buffers from the same range, through _slots(_:).",
-    "writer": 9848
+    "writer": 10561
+  },
+  {
+    "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous.swift init call",
+    "digest": "6f7c1bb27f9533fd-5eb5379e43c9b021",
+    "claim": "safe",
+    "reason": "byteCount is the capacity times the stride of Element, not negative and without overflow by the guard capacity >= 0, !overflowed above it, and the alignment is that of Element.",
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Storage.Headed.swift Storage.Headed._region unrun",
-    "digest": "e6edf1b4930b27d3",
+    "digest": "ac9d501ab4194bf0",
     "claim": "unreachable",
     "reason": "The compiler asks for this case. Every initializer sets _allocation, and only take() empties it, which consumes the storage; deinit returns first where _allocation is nil.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Storage.Headed.swift Storage.Headed.take unrun",
@@ -351,79 +386,86 @@
   },
   {
     "place": "Sources/Storage/Storage.Headed.swift _region precondition",
-    "digest": "76e169a66c503993-4cddf5d24e283f2c",
+    "digest": "e97f274a3e04313c-7b774f4b8c40a04e",
     "claim": "safe",
     "reason": "Every initializer sets _allocation, and only take() empties it. take() consumes the storage, so no member can be called after it, and deinit returns first where _allocation is nil.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Storage.Headed.swift _slots precondition",
-    "digest": "ede3782f920c9158-f443ecc305fd8c8e",
+    "digest": "ccf79a23f22aeeea-f2e0edc136792553",
     "claim": "safe",
     "reason": "The count is never past Int.max: init(adopting:count:) has it from a _layout(count:) that is not nil, init(adopting:count:offset:) and restate(count:) test it with _fits(count:offset:capacity:), and init(header:capacity:initializingWith:) returns nil where _layout(count:) does.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Storage.Headed.swift deinit unseen",
-    "digest": "108e7cd9258f7848-4d19941781ebae30",
+    "digest": "7406edc44aa8be95-456e51c7db55eb76",
     "claim": "safe",
     "reason": "deinitialize() of a buffer takes every count: _elements gives the buffer of count elements that _slots(behind:offset:count:) makes.",
-    "writer": 9848
+    "writer": 10561
+  },
+  {
+    "place": "Sources/Storage/Storage.Headed.swift init call",
+    "digest": "f10627b962f52e8d-268a9f5d6ca8e342",
+    "claim": "safe",
+    "reason": "The size and the alignment are those of a layout: the guard let layout above returns nil for a count whose size Self._layout(count:) does not accept.",
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Storage.Headed.swift init precondition",
-    "digest": "7779afeed1bed470-64c5ace49e9775fe",
+    "digest": "7779afeed1bed470-fd98fffcd461a311",
     "claim": "precondition",
     "reason": "The condition belongs to the declaration, init(adopting:count:offset:), marked @unsafe: the first element is aligned.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Storage.Headed.swift init precondition",
-    "digest": "8a9037aa9eb12835-a286053c2fe6ea1b",
+    "digest": "8a9037aa9eb12835-99f5143eec12a240",
     "claim": "precondition",
     "reason": "The condition belongs to the declaration, init(adopting:count:), marked @unsafe: the caller hands over an allocation that already holds the header and the elements, aligned.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Storage.Headed.swift init precondition",
-    "digest": "9284427b19494799-64c5ace49e9775fe",
+    "digest": "9284427b19494799-fd98fffcd461a311",
     "claim": "precondition",
     "reason": "The condition belongs to the declaration, init(adopting:count:offset:), marked @unsafe: the elements end within the allocation.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Storage.Headed.swift init precondition",
-    "digest": "a0b74315c3973b6a-64c5ace49e9775fe",
+    "digest": "a0b74315c3973b6a-fd98fffcd461a311",
     "claim": "precondition",
     "reason": "The condition belongs to the declaration, init(adopting:count:offset:), marked @unsafe: the allocation is aligned for the header.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Storage.Headed.swift init precondition",
-    "digest": "ba157199b4e3b077-64c5ace49e9775fe",
+    "digest": "ba157199b4e3b077-fd98fffcd461a311",
     "claim": "precondition",
     "reason": "The condition belongs to the declaration, init(adopting:count:offset:), marked @unsafe: the elements start behind the header.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Storage.Headed.swift restate precondition",
-    "digest": "45846c3f8e11e115-d67203079a625c32",
+    "digest": "f08733f3aeef134c-9b9a2642e8747d58",
     "claim": "precondition",
     "reason": "The condition belongs to the declaration, restate(count:), marked @unsafe: the caller states how many elements the allocation holds, and they end within it.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Storage.Headed.swift take precondition",
-    "digest": "eef8bc7030cf8b42-47af21afc3e50866",
+    "digest": "eef8bc7030cf8b42-80ae711ecef39bbb",
     "claim": "safe",
     "reason": "Every initializer sets _allocation, and only take() empties it. take() consumes the storage, so no member can be called after it, and deinit returns first where _allocation is nil.",
-    "writer": 9848
+    "writer": 10561
   },
   {
     "place": "Sources/Storage/Swift.OutputSpan.swift _committed unseen",
-    "digest": "261d84479cad4268-3e8f3767526d87ad",
+    "digest": "261d84479cad4268-cb714e155c028792",
     "claim": "safe",
     "reason": "finalize(for:) stops where the output is of another buffer. _committed(to:) gives it only the buffer its output was made of: a body can put only an empty OutputSpan() in the place of the output without unsafe code, and the guard above returns 0 for an output of another capacity and for a buffer of no elements.",
-    "writer": 9848
+    "writer": 10561
   }
 ]

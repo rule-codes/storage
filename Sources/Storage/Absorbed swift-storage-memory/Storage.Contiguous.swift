@@ -26,7 +26,7 @@
 
         @inlinable
         package var _base: UnsafeMutablePointer<Element> {
-            unsafe UnsafeMutableRawPointer(unchecked: allocation.base).assumingMemoryBound(to: Element.self)
+            unsafe allocation.pointer.assumingMemoryBound(to: Element.self)
         }
 
         @inlinable

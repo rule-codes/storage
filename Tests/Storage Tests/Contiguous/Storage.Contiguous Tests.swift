@@ -37,6 +37,13 @@
         func bump() { value += 1 }
     }
 
+    @safe
+    private struct Unaddressed: Memory.Region {
+        var base: Memory.Address { Memory.Address(_unchecked: Ordinal(0)) }
+        var capacity: Memory.Address.Count { .zero }
+        var pointer: UnsafeMutableRawPointer { unsafe UnsafeMutableRawPointer(unchecked: Memory.Address(_unchecked: Ordinal(64))) }
+    }
+
     enum `Storage.Contiguous Tests` {}
 
     extension `Storage.Contiguous Tests` {
@@ -645,6 +652,13 @@
                 var s = try DenseStorage<Int>(minimumCapacity: Tagged<Int, Cardinal>(4))
                 s.fill(with: 1)
                 #expect(spanThroughTheProtocol(s, count: Tagged<Int, Cardinal>(3)) == 3)
+            }
+
+            @Test
+            func `an empty region whose address is null has an empty span`() {
+                let storage = Storage<Unaddressed>.Contiguous<Int>(allocation: Unaddressed())
+                let count = storage.span(count: .zero).count
+                #expect(count == 0)
             }
         }
     }

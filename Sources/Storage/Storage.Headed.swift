@@ -84,34 +84,37 @@
 
         @inlinable
         internal static func _slots(
-            behind base: Memory.Address,
+            behind base: UnsafeMutableRawPointer,
             offset: Memory.Address.Count,
             count: Index<Element>.Count
         ) -> UnsafeMutableBufferPointer<Element> {
             let distance = Int(bitPattern: offset)
-            let first = unsafe (UnsafeMutableRawPointer(unchecked: base) + distance).assumingMemoryBound(to: Element.self)
+            let first = unsafe (base + distance).assumingMemoryBound(to: Element.self)
             return unsafe UnsafeMutableBufferPointer(start: first, count: Int(bitPattern: count))
         }
 
         @inlinable
-        internal var _region: (base: Memory.Address, capacity: Memory.Address.Count) {
+        internal var _region: (base: Memory.Address, pointer: UnsafeMutableRawPointer, capacity: Memory.Address.Count) {
             switch _allocation {
-            case .some(let allocation): (allocation.base, allocation.capacity)
+            case .some(let allocation): unsafe (allocation.base, allocation.pointer, allocation.capacity)
             case .none: preconditionFailure("the allocation was given up")
             }
         }
 
         @inlinable
-        internal var _base: Memory.Address { _region.base }
+        internal var _base: Memory.Address { unsafe _region.base }
+
+        @inlinable
+        internal var _pointer: UnsafeMutableRawPointer { unsafe _region.pointer }
 
         @inlinable
         internal var _header: UnsafeMutablePointer<Header> {
-            unsafe UnsafeMutableRawPointer(unchecked: _base).assumingMemoryBound(to: Header.self)
+            unsafe _pointer.assumingMemoryBound(to: Header.self)
         }
 
         @inlinable
         internal var _elements: UnsafeMutableBufferPointer<Element> {
-            unsafe Self._slots(behind: _base, offset: offset, count: count)
+            unsafe Self._slots(behind: _pointer, offset: offset, count: count)
         }
     }
 
@@ -125,11 +128,11 @@
         ) throws(Failure) where Allocation: Memory.Growable {
             guard let layout = Self._layout(count: capacity) else { return nil }
             let allocation = Allocation(byteCount: layout.size, alignment: layout.alignment)
-            let slots = unsafe Self._slots(behind: allocation.base, offset: layout.offset, count: capacity)
+            let slots = unsafe Self._slots(behind: allocation.pointer, offset: layout.offset, count: capacity)
             var output = unsafe Span<Element>.Output(buffer: slots, initializedCount: 0)
             try body(&output)
             let initialized = unsafe output._committed(to: slots)
-            unsafe UnsafeMutableRawPointer(unchecked: allocation.base)
+            unsafe allocation.pointer
                 .assumingMemoryBound(to: Header.self)
                 .initialize(to: header)
             self._allocation = consume allocation
@@ -146,7 +149,7 @@
         @unsafe
         @inlinable
         public mutating func restate(count: Index<Element>.Count) {
-            precondition(Self._fits(count: count, offset: offset, capacity: _region.capacity))
+            precondition(Self._fits(count: count, offset: offset, capacity: unsafe _region.capacity))
             self._count = count
         }
 
