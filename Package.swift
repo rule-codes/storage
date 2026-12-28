@@ -34,6 +34,7 @@ let package = Package(
                 .trait(name: "MemoryAllocatorArena", condition: .when(traits: ["Memory"])),
             ]
         ),
+        .package(url: "https://github.com/rule-codes/random", branch: "main"),
     ],
     targets: [
         .target(
@@ -65,6 +66,7 @@ let package = Package(
                 .product(name: "Tagged", package: "tagged"),
                 .target(name: "Storage"),
                 .target(name: "Storage Test Shims"),
+                .product(name: "Random", package: "random", condition: .when(traits: ["Generational"])),
             ],
             path: "Tests/Storage Tests"
         ),

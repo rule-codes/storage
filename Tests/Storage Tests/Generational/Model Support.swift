@@ -16,6 +16,7 @@
     import Cardinal
     import Index
     import Ordinal
+    import Random
     import Tagged
 
     func typedCount<Tag: ~Copyable & ~Escapable>(_ value: Int) -> Tagged<Tag, Cardinal> {
@@ -29,12 +30,6 @@
     enum Model {}
 
     extension Model {
-
-        struct Random {
-            var state: UInt64
-
-            init(seed: UInt64) { self.state = seed }
-        }
 
         struct Verdict {
             let seed: UInt64
@@ -67,16 +62,7 @@
         var isExact: Bool { born.sorted() == died.sorted() }
     }
 
-    extension Model.Random {
-
-        mutating func next() -> UInt64 {
-            state &+= 0x9E37_79B9_7F4A_7C15
-            var mixed = state
-            mixed = (mixed ^ (mixed >> 30)) &* 0xBF58_476D_1CE4_E5B9
-            mixed = (mixed ^ (mixed >> 27)) &* 0x94D0_49BB_1331_11EB
-            return mixed ^ (mixed >> 31)
-        }
-
+    extension Random.Splitmix64 {
         mutating func below(_ bound: Int) -> Int {
             Int(next() % UInt64(bound))
         }

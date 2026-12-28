@@ -1,6 +1,7 @@
 #if Generational
     import Ordinal
     import Memory
+    import Random
     import Store
     import Cardinal
     import Index
@@ -104,12 +105,12 @@
     private struct TrivialStream: ~Copyable {
         var store: Slots<Int>
         var model: Reference
-        var rng: Model.Random
+        var rng: Random.Splitmix64
         var verdict: Model.Verdict
         var nextID = 0
 
         init(seed: UInt64) throws(Memory.Pool.Error) {
-            var rng = Model.Random(seed: seed)
+            var rng = Random.Splitmix64(seed: seed)
             let capacity = 2 + rng.below(15)
             self.store = try Slots<Int>(slotCapacity: typedCount(capacity))
             self.model = Reference(capacity: capacity)
@@ -297,14 +298,14 @@
     private struct RefcountedStream: ~Copyable {
         var store: Slots<Item>
         var model: Reference
-        var rng: Model.Random
+        var rng: Random.Splitmix64
         var verdict: Model.Verdict
         var nextID = 0
         var expectedDeaths = 0
         let census: Model.Census
 
         init(seed: UInt64, census: Model.Census) throws(Memory.Pool.Error) {
-            var rng = Model.Random(seed: seed)
+            var rng = Random.Splitmix64(seed: seed)
             let capacity = 2 + rng.below(11)
             self.store = try Slots<Item>(slotCapacity: typedCount(capacity))
             self.model = Reference(capacity: capacity)
@@ -462,14 +463,14 @@
     private struct MoveOnlyStream: ~Copyable {
         var store: Slots<Model.Element.Tracked>
         var model: Reference
-        var rng: Model.Random
+        var rng: Random.Splitmix64
         var verdict: Model.Verdict
         var nextID = 0
         var expectedDeaths = 0
         let census: Model.Census
 
         init(seed: UInt64, census: Model.Census) throws(Memory.Pool.Error) {
-            var rng = Model.Random(seed: seed)
+            var rng = Random.Splitmix64(seed: seed)
             let capacity = 2 + rng.below(11)
             self.store = try Slots<Model.Element.Tracked>(
                 slotCapacity: typedCount(capacity)
