@@ -18,6 +18,34 @@
             }
         }
 
+        @unsafe
+        @inlinable
+        public subscript(slot: Index<Element>, below count: Index<Element>.Count) -> Element {
+            _read {
+                let pointer = unsafe _ptr(at: slot, below: count)
+                yield unsafe pointer.pointee
+            }
+            _modify {
+                let pointer = unsafe _ptr(at: slot, below: count)
+                yield &(unsafe pointer.pointee)
+            }
+        }
+
+        @unsafe
+        @inlinable
+        public mutating func swapAt(
+            _ i: Index<Element>,
+            _ j: Index<Element>,
+            below count: Index<Element>.Count
+        ) {
+            let first = unsafe _ptr(at: i, below: count)
+            let second = unsafe _ptr(at: j, below: count)
+            guard i != j else { return }
+            let element = unsafe first.move()
+            unsafe first.moveInitialize(from: second, count: 1)
+            unsafe second.initialize(to: element)
+        }
+
         @inlinable
         public mutating func initialize(at slot: Index<Element>, to element: consuming Element) {
             unsafe _ptr(at: slot).initialize(to: element)

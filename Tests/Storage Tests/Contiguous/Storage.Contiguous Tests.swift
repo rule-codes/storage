@@ -111,6 +111,50 @@
             }
 
             @Test
+            func `a slot below a count is read, written and swapped, and no element ends`() throws {
+                let probe = Probe()
+                var s = try DenseStorage<Item>(minimumCapacity: 4)
+                s.initialize(at: 0, to: Item(1, in: probe))
+                s.initialize(at: 1, to: Item(2, in: probe))
+                unsafe s[1, below: 2].bump()
+                unsafe s.swapAt(0, 1, below: 2)
+                unsafe s.swapAt(1, 1, below: 2)
+                let first = unsafe s[0, below: 2].id
+                let value = unsafe s[0, below: 2].value
+                let second = unsafe s[1, below: 2].id
+                #expect(first == 2)
+                #expect(value == 1)
+                #expect(second == 1)
+                #expect(probe.destroyed.isEmpty)
+                s.deinitialize(range: 0..<2)
+                #expect(probe.sorted == [1, 2])
+            }
+
+            @Test(.timeLimit(.minutes(1)))
+            func `a slot at the count is not read, written or swapped, though it is within the capacity`() async {
+                await #expect(processExitsWith: .failure) {
+                    var s = try DenseStorage<Int>(minimumCapacity: 4)
+                    s.fill(with: 1)
+                    _ = unsafe s[2, below: 2]
+                }
+                await #expect(processExitsWith: .failure) {
+                    var s = try DenseStorage<Int>(minimumCapacity: 4)
+                    s.fill(with: 1)
+                    unsafe s[2, below: 2] = 7
+                }
+                await #expect(processExitsWith: .failure) {
+                    var s = try DenseStorage<Int>(minimumCapacity: 4)
+                    s.fill(with: 1)
+                    unsafe s.swapAt(0, 2, below: 2)
+                }
+                await #expect(processExitsWith: .failure) {
+                    var s = try DenseStorage<Int>(minimumCapacity: 4)
+                    s.fill(with: 1)
+                    unsafe s.swapAt(2, 0, below: 2)
+                }
+            }
+
+            @Test
             func `span projects the first count slots`() throws {
                 let probe = Probe()
                 var s = try DenseStorage<Item>(minimumCapacity: Tagged<Item, Cardinal>(4))

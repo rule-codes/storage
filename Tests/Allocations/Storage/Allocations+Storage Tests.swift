@@ -87,6 +87,27 @@
         }
 
         @Test
+        func `Contiguous subscript below a count by hand`() {
+            var dense = Self.dense()
+            Self.record("Storage.Contiguous.subscript(_:below:)", expected: 0) {
+                dense.initialize(at: 0, to: 3)
+                Benchmark.consume(unsafe dense[0, below: 1])
+                dense.deinitialize(at: 0)
+            }
+        }
+
+        @Test
+        func `Contiguous swapAt below a count by hand`() {
+            var dense = Self.dense()
+            dense.initialize(at: 0, to: 3)
+            dense.initialize(at: 1, to: 4)
+            Self.record("Storage.Contiguous.swapAt(_:_:below:)", expected: 0) {
+                unsafe dense.swapAt(0, 1, below: 2)
+                Benchmark.consume(dense[0])
+            }
+        }
+
+        @Test
         func `Contiguous deinitialize at by hand`() {
             var dense = Self.dense()
             Self.record("Storage.Contiguous.deinitialize(at:)", expected: 0) {

@@ -36,6 +36,17 @@
             return unsafe _base + offset
         }
 
+        @unsafe
+        @inlinable
+        package func _ptr(
+            at slot: Index<Element>,
+            below count: Index<Element>.Count
+        ) -> UnsafeMutablePointer<Element> {
+            let offset = Self._number(slot)
+            precondition(UInt(bitPattern: offset) < UInt(bitPattern: Self._number(count)))
+            return unsafe _base + offset
+        }
+
         @inlinable
         package static func _number(_ slot: Index<Element>) -> Int {
             Int(bitPattern: slot)

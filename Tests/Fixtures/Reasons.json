@@ -467,5 +467,40 @@
     "claim": "safe",
     "reason": "finalize(for:) stops where the output is of another buffer. _committed(to:) gives it only the buffer its output was made of: a body can put only an empty OutputSpan() in the place of the output without unsafe code, and the guard above returns 0 for an output of another capacity and for a buffer of no elements.",
     "writer": 10561
+  },
+  {
+    "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous+Store.Protocol.swift subscript call",
+    "digest": "a231de9b9c970dce-19032c57f358340d",
+    "claim": "precondition",
+    "reason": "Store.Protocol fixes the signature of subscript(slot:below:), a get and a set that can neither fail nor return nothing. The slot must be below the count that the caller gives; the exit test a slot at the count is not read, written or swapped holds the boundary.",
+    "writer": 10554
+  },
+  {
+    "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous+Store.Protocol.swift subscript call",
+    "digest": "21357a74155f401b-19032c57f358340d",
+    "claim": "precondition",
+    "reason": "Store.Protocol fixes the signature of subscript(slot:below:), a get and a set that can neither fail nor return nothing. The slot must be below the count that the caller gives; the exit test a slot at the count is not read, written or swapped holds the boundary.",
+    "writer": 10554
+  },
+  {
+    "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous+Store.Protocol.swift swapAt call",
+    "digest": "cb0b8df9f35108c9-19032c57f358340d",
+    "claim": "precondition",
+    "reason": "Store.Protocol fixes the signature of swapAt(_:_:below:), which can neither throw nor return nothing. Both slots must be below the count that the caller gives; the exit test a slot at the count is not read, written or swapped holds the boundary.",
+    "writer": 10554
+  },
+  {
+    "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous.swift _ptr precondition",
+    "digest": "dfcb386074354804-92d5fe59497b4fe3",
+    "claim": "precondition",
+    "reason": "Every caller (subscript(slot:below:) and swapAt(_:_:below:)) is a requirement of Store.Protocol, which fixes a signature that can neither fail nor return nothing. The slot must be below the count that the caller gives; the exit test a slot at the count is not read, written or swapped holds the boundary.",
+    "writer": 10554
+  },
+  {
+    "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous+Store.Protocol.swift swapAt call",
+    "digest": "c8e3c28a9f59a5af-19032c57f358340d",
+    "claim": "precondition",
+    "reason": "Store.Protocol fixes the signature of swapAt(_:_:below:), which can neither throw nor return nothing. Both slots must be below the count that the caller gives; the exit test a slot at the count is not read, written or swapped holds the boundary.",
+    "writer": 10554
   }
 ]
