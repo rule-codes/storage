@@ -68,6 +68,30 @@
             }
 
             @Test
+            func `the largest count whose bytes an Int holds is a capacity, and one more is refused`() throws {
+                let most = UInt(Int.max) / 8
+                #expect(try DenseStorage<Int64>.Capacity(Tagged(most)).count == Tagged(most))
+                #expect(throws: DenseStorage<Int64>.Error.overflow(capacity: Int(most) + 1, stride: 8)) {
+                    try DenseStorage<Int64>.Capacity(Tagged(most + 1))
+                }
+            }
+
+            @Test
+            func `clamping keeps a count that fits and cuts any other to the largest that does`() {
+                let most = Tagged<Int64, Cardinal>(UInt(Int.max) / 8)
+                #expect(DenseStorage<Int64>.Capacity(clamping: 5).count == 5)
+                #expect(DenseStorage<Int64>.Capacity(clamping: most).count == most)
+                #expect(DenseStorage<Int64>.Capacity(clamping: Tagged(UInt.max)).count == most)
+            }
+
+            @Test
+            func `a checked capacity makes a storage without a throw`() throws {
+                let storage = DenseStorage<Int>(minimumCapacity: try DenseStorage<Int>.Capacity(4))
+                let capacity = storage.capacity
+                #expect(capacity == 4)
+            }
+
+            @Test
             func `throwing creation succeeds for a valid capacity`() throws {
                 let s = try DenseStorage<Int>(minimumCapacity: Tagged<Int, Cardinal>(4))
                 let cap = s.capacity

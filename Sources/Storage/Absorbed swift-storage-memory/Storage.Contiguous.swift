@@ -94,20 +94,17 @@
 
         @inlinable
         public init<Resource: Memory.Growable & ~Copyable>(
+            minimumCapacity: Self.Capacity
+        ) where Allocation == Memory.Allocator<Resource> {
+            let alignment = Memory.Alignment(of: Element.self)
+            self.init(allocation: Memory.Allocator(Resource(byteCount: minimumCapacity.size, alignment: alignment)))
+        }
+
+        @inlinable
+        public init<Resource: Memory.Growable & ~Copyable>(
             minimumCapacity: Tagged<Element, Cardinal>
         ) throws(Self.Error) where Allocation == Memory.Allocator<Resource> {
-            let capacity = Int(bitPattern: minimumCapacity)
-            let (capacityInBytes, overflowed) = capacity.multipliedReportingOverflow(
-                by: MemoryLayout<Element>.stride
-            )
-            guard capacity >= 0, !overflowed else {
-                throw .overflow(capacity: capacity, stride: MemoryLayout<Element>.stride)
-            }
-            let byteCount = Memory.Address.Count(UInt(bitPattern: capacityInBytes))
-
-            let alignment = Memory.Alignment(of: Element.self)
-            let allocation = Memory.Allocator(Resource(byteCount: byteCount, alignment: alignment))
-            self.init(allocation: allocation)
+            self.init(minimumCapacity: try Self.Capacity(minimumCapacity))
         }
     }
 
