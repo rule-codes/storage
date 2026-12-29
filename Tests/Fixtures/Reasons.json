@@ -365,10 +365,10 @@
   },
   {
     "place": "Sources/Storage/Absorbed swift-storage-memory/Storage.Contiguous.swift init call",
-    "digest": "6f7c1bb27f9533fd-5eb5379e43c9b021",
+    "digest": "29c9c501b27bc0ca-cdc903cba29baf3c",
     "claim": "safe",
-    "reason": "byteCount is the capacity times the stride of Element, not negative and without overflow by the guard capacity >= 0, !overflowed above it, and the alignment is that of Element.",
-    "writer": 10561
+    "reason": "The byte count is size of __StorageContiguousCapacity, its count times the stride of Element. count is a let that only init(fitting:) writes, and its two callers hand over at most most, the largest count whose bytes an Int holds: init(_:) after its guard count <= Self.most, init(clamping:) through Swift::min. The alignment is that of Element.",
+    "writer": 10555
   },
   {
     "place": "Sources/Storage/Storage.Headed.swift Storage.Headed._region unrun",
