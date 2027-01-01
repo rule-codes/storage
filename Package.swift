@@ -35,6 +35,7 @@ let package = Package(
             ]
         ),
         .package(url: "https://github.com/rule-codes/random", branch: "main"),
+        .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
     ],
     targets: [
         .target(
@@ -67,6 +68,7 @@ let package = Package(
                 .target(name: "Storage"),
                 .target(name: "Storage Test Shims"),
                 .product(name: "Random", package: "random", condition: .when(traits: ["Generational"])),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ],
             path: "Tests/Storage Tests"
         ),

@@ -6,6 +6,7 @@
     import Index
     import Storage
     import Tagged
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     private typealias Slots<E: ~Copyable> =
@@ -143,7 +144,7 @@
         @Suite
         struct `Generational Trap Tests` {
 
-            @Test(.timeLimit(.minutes(1)))
+            @Test(.hang)
             func `insert traps when every slot is full`() async {
                 await #expect(processExitsWith: .failure) {
                     var s = try Slots<Int>(slotCapacity: typedCount(2))
@@ -172,7 +173,7 @@
                 #expect(s.capacity == typedCount(2))
             }
 
-            @Test(.timeLimit(.minutes(1)))
+            @Test(.hang)
             func `reading a vacant slot traps`() async {
                 await #expect(processExitsWith: .failure) {
                     var s = try Slots<Int>(slotCapacity: typedCount(2))
@@ -182,7 +183,7 @@
                 }
             }
 
-            @Test(.timeLimit(.minutes(1)))
+            @Test(.hang)
             func `writing a vacant slot traps`() async {
                 await #expect(processExitsWith: .failure) {
                     var s = try Slots<Int>(slotCapacity: typedCount(2))
@@ -192,7 +193,7 @@
                 }
             }
 
-            @Test(.timeLimit(.minutes(1)))
+            @Test(.hang)
             func `moving out of a vacant slot traps`() async {
                 await #expect(processExitsWith: .failure) {
                     var s = try Slots<Int>(slotCapacity: typedCount(2))
@@ -202,7 +203,7 @@
                 }
             }
 
-            @Test(.timeLimit(.minutes(1)))
+            @Test(.hang)
             func `reading through a stale handle traps`() async {
                 await #expect(processExitsWith: .failure) {
                     var s = try Slots<Int>(slotCapacity: typedCount(2))
@@ -213,7 +214,7 @@
                 }
             }
 
-            @Test(.timeLimit(.minutes(1)))
+            @Test(.hang)
             func `writing through a stale handle traps`() async {
                 await #expect(processExitsWith: .failure) {
                     var s = try Slots<Int>(slotCapacity: typedCount(2))
@@ -255,7 +256,7 @@
                 #expect(next.index == 1)
             }
 
-            @Test(.timeLimit(.minutes(1)))
+            @Test(.hang)
             func `initialize traps at a slot other than the pool's next one`() async {
                 await #expect(processExitsWith: .failure) {
                     var s = try Slots<Int>(slotCapacity: typedCount(4))
