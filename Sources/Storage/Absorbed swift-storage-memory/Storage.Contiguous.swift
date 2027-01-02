@@ -128,4 +128,7 @@
 
     extension Storage.Contiguous: Sendable
     where Allocation: ~Copyable & Sendable, Element: ~Copyable & Sendable {}
+
+    extension Storage.Contiguous: Swift.Equatable where Allocation: Swift.Equatable, Element: Swift.Equatable {}
+    extension Storage.Contiguous: Swift.Hashable where Allocation: Swift.Hashable, Element: Swift.Hashable {}
 #endif
