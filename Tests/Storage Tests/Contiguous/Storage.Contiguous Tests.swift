@@ -40,9 +40,9 @@
 
     @safe
     private struct Unaddressed: Memory.Region {
-        var base: Memory.Address { Memory.Address(_unchecked: Ordinal(0)) }
+        var base: Memory.Address { Memory.Address(0) }
         var capacity: Memory.Address.Count { .zero }
-        var pointer: UnsafeMutableRawPointer { unsafe UnsafeMutableRawPointer(unchecked: Memory.Address(_unchecked: Ordinal(64))) }
+        var pointer: UnsafeMutableRawPointer { unsafe UnsafeMutableRawPointer(unchecked: Memory.Address(64)) }
     }
 
     enum `Storage.Contiguous Tests` {}
@@ -103,14 +103,14 @@
             func `an overlapping move of a run keeps its order and ends no element`(source: Int, destination: Int) throws {
                 let probe = Probe()
                 var s = try DenseStorage<Item>(minimumCapacity: 6)
-                let from = Index<Item>(Ordinal(UInt(source)))
-                let to = Index<Item>(Ordinal(UInt(destination)))
-                for id in 0..<3 { s.initialize(at: Index<Item>(Ordinal(UInt(source + id))), to: Item(id, in: probe)) }
+                let from = Index<Item>(UInt(source))
+                let to = Index<Item>(UInt(destination))
+                for id in 0..<3 { s.initialize(at: Index<Item>(UInt(source + id)), to: Item(id, in: probe)) }
                 s.moveInitialize(from: from, to: to, count: 3)
                 s.moveInitialize(from: to, to: from, count: .zero)
                 #expect(probe.destroyed.isEmpty)
                 for id in 0..<3 {
-                    let moved = s.move(at: Index<Item>(Ordinal(UInt(destination + id))))
+                    let moved = s.move(at: Index<Item>(UInt(destination + id)))
                     #expect(moved.id == id)
                 }
             }
@@ -359,10 +359,10 @@
                 let probe = Probe()
                 var s = try DenseStorage<Item>(minimumCapacity: Tagged<Item, Cardinal>(8))
                 for id in 1...5 {
-                    s.initialize(at: Index<Item>(_unchecked: Ordinal(UInt(id - 1))), to: Item(id, in: probe))
+                    s.initialize(at: Index<Item>(UInt(id - 1)), to: Item(id, in: probe))
                 }
 
-                s.deinitialize(range: Index<Item>(_unchecked: Ordinal(1))..<Index<Item>(_unchecked: Ordinal(3)))
+                s.deinitialize(range: Index<Item>(1)..<Index<Item>(3))
 
                 #expect(probe.sorted == [2, 3])
                 let first = s[0].id
@@ -371,7 +371,7 @@
                 #expect(fourth == 4)
 
                 s.deinitialize(at: 0)
-                s.deinitialize(range: Index<Item>(_unchecked: Ordinal(3))..<Index<Item>(_unchecked: Ordinal(5)))
+                s.deinitialize(range: Index<Item>(3)..<Index<Item>(5))
                 #expect(probe.sorted == [1, 2, 3, 4, 5])
             }
 
@@ -381,7 +381,7 @@
                 var s = try DenseStorage<Item>(minimumCapacity: Tagged<Item, Cardinal>(4))
                 s.initialize(at: 0, to: Item(1, in: probe))
 
-                s.deinitialize(range: Index<Item>(_unchecked: Ordinal(1))..<Index<Item>(_unchecked: Ordinal(1)))
+                s.deinitialize(range: Index<Item>(1)..<Index<Item>(1))
 
                 #expect(probe.destroyed == [])
                 _ = s.move(at: 0)
@@ -469,23 +469,23 @@
             func `copy deep copies the ranges of the ledger it is given`() throws {
                 var s = try DenseStorage<Int>(minimumCapacity: Tagged<Int, Cardinal>(6))
                 for i in (0..<6) {
-                    s.initialize(at: Index<Int>(_unchecked: Ordinal(UInt(i))), to: i)
+                    s.initialize(at: Index<Int>(UInt(i)), to: i)
                 }
                 let wrapped = Store.Initialization<Int>.two(
-                    first: Index<Int>(_unchecked: Ordinal(4))..<Index<Int>(_unchecked: Ordinal(6)),
-                    second: Index<Int>(_unchecked: Ordinal(0))..<Index<Int>(_unchecked: Ordinal(2))
+                    first: Index<Int>(4)..<Index<Int>(6),
+                    second: Index<Int>(0)..<Index<Int>(2)
                 )
                 var dup = unsafe s.copy(wrapped)
-                s[Index<Int>(_unchecked: Ordinal(0))] = 99
-                let dup4 = dup[Index<Int>(_unchecked: Ordinal(4))]
-                let dup5 = dup[Index<Int>(_unchecked: Ordinal(5))]
-                let dup0 = dup[Index<Int>(_unchecked: Ordinal(0))]
-                let dup1 = dup[Index<Int>(_unchecked: Ordinal(1))]
+                s[Index<Int>(0)] = 99
+                let dup4 = dup[Index<Int>(4)]
+                let dup5 = dup[Index<Int>(5)]
+                let dup0 = dup[Index<Int>(0)]
+                let dup1 = dup[Index<Int>(1)]
                 #expect(dup4 == 4)
                 #expect(dup5 == 5)
                 #expect(dup0 == 0)
                 #expect(dup1 == 1)
-                dup.deinitialize(range: Index<Int>(_unchecked: Ordinal(0))..<Index<Int>(_unchecked: Ordinal(2)))
+                dup.deinitialize(range: Index<Int>(0)..<Index<Int>(2))
             }
         }
     }
@@ -521,7 +521,7 @@
             func `subscript traps on a slot outside the capacity`() async {
                 await #expect(processExitsWith: .failure) {
                     let s = try DenseStorage<Int>(minimumCapacity: Tagged<Int, Cardinal>(2))
-                    _ = s[Index<Int>(_unchecked: Ordinal(2))]
+                    _ = s[Index<Int>(2)]
                 }
             }
 
@@ -529,7 +529,7 @@
             func `initialize traps on a slot outside the capacity`() async {
                 await #expect(processExitsWith: .failure) {
                     var s = try DenseStorage<Int>(minimumCapacity: Tagged<Int, Cardinal>(2))
-                    s.initialize(at: Index<Int>(_unchecked: Ordinal(2)), to: 1)
+                    s.initialize(at: Index<Int>(2), to: 1)
                 }
             }
 
@@ -537,7 +537,7 @@
             func `move traps on a slot outside the capacity`() async {
                 await #expect(processExitsWith: .failure) {
                     var s = try DenseStorage<Int>(minimumCapacity: Tagged<Int, Cardinal>(2))
-                    _ = s.move(at: Index<Int>(_unchecked: Ordinal(2)))
+                    _ = s.move(at: Index<Int>(2))
                 }
             }
 
@@ -561,7 +561,7 @@
             func `deinitialize range traps on a range outside the capacity`() async {
                 await #expect(processExitsWith: .failure) {
                     var s = try DenseStorage<Int>(minimumCapacity: Tagged<Int, Cardinal>(2))
-                    s.deinitialize(range: Index<Int>(_unchecked: Ordinal(2))..<Index<Int>(_unchecked: Ordinal(4)))
+                    s.deinitialize(range: Index<Int>(2)..<Index<Int>(4))
                 }
             }
 
@@ -639,7 +639,7 @@
                 var s = try DenseStorage<Int>(minimumCapacity: Tagged<Int, Cardinal>(2))
                 s.initialize(at: 0, to: 10)
                 s.initialize(at: 1, to: 11)
-                let last = s[Index<Int>(_unchecked: Ordinal(1))]
+                let last = s[Index<Int>(1)]
                 #expect(last == 11)
             }
 
@@ -668,7 +668,7 @@
             func `subscript traps on a slot number too large for a signed integer`() async {
                 await #expect(processExitsWith: .failure) {
                     let s = try DenseStorage<Int>(minimumCapacity: Tagged<Int, Cardinal>(2))
-                    _ = s[Index<Int>(_unchecked: Ordinal(UInt.max))]
+                    _ = s[Index<Int>(_unchecked: Ordinal.max)]
                 }
             }
 
@@ -676,7 +676,7 @@
             func `a storage without capacity traps on its first slot`() async {
                 await #expect(processExitsWith: .failure) {
                     let s = try DenseStorage<Int>(minimumCapacity: Tagged<Int, Cardinal>(0))
-                    _ = s[Index<Int>(_unchecked: Ordinal(0))]
+                    _ = s[Index<Int>(0)]
                 }
             }
         }
@@ -704,16 +704,16 @@
                 let probe = Probe()
                 var s = try DenseStorage<Item>(minimumCapacity: Tagged<Item, Cardinal>(4))
                 for id in 1...4 {
-                    s.initialize(at: Index<Item>(_unchecked: Ordinal(UInt(id - 1))), to: Item(id, in: probe))
+                    s.initialize(at: Index<Item>(UInt(id - 1)), to: Item(id, in: probe))
                 }
 
                 deinitializeThroughTheProtocol(
                     &s,
-                    range: Index<Item>(_unchecked: Ordinal(0))..<Index<Item>(_unchecked: Ordinal(2))
+                    range: Index<Item>(0)..<Index<Item>(2)
                 )
 
                 #expect(probe.sorted == [1, 2])
-                s.deinitialize(range: Index<Item>(_unchecked: Ordinal(2))..<Index<Item>(_unchecked: Ordinal(4)))
+                s.deinitialize(range: Index<Item>(2)..<Index<Item>(4))
             }
 
             @Test

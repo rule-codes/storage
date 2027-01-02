@@ -61,7 +61,7 @@
 
         @inlinable
         internal func _ptr(at i: Int) -> UnsafeMutablePointer<Element> {
-            unsafe allocation.pointer(at: Index<Memory.Pool.Slot>(Ordinal(UInt(bitPattern: i))))
+            unsafe allocation.pointer(at: Index<Memory.Pool.Slot>(UInt(bitPattern: i)))
                 .assumingMemoryBound(to: Element.self)
         }
     }
@@ -144,7 +144,7 @@
         @inlinable
         package mutating func _deallocate(_ i: Int) {
             do throws(Memory.Pool.Error) {
-                try allocation.deallocate(at: Index<Memory.Pool.Slot>(Ordinal(UInt(bitPattern: i))))
+                try allocation.deallocate(at: Index<Memory.Pool.Slot>(UInt(bitPattern: i)))
             } catch {}
         }
 
@@ -177,7 +177,7 @@
 
         @inlinable
         public var count: Tagged<Element, Cardinal> {
-            Tagged<Element, Cardinal>(_unchecked: Cardinal(UInt(bitPattern: _count)))
+            Tagged<Element, Cardinal>(UInt(bitPattern: _count))
         }
 
         @inlinable
@@ -185,7 +185,7 @@
 
         @inlinable
         public var capacity: Tagged<Element, Cardinal> {
-            Tagged<Element, Cardinal>(_unchecked: Cardinal(UInt(bitPattern: _slotCount)))
+            Tagged<Element, Cardinal>(UInt(bitPattern: _slotCount))
         }
 
         @inlinable

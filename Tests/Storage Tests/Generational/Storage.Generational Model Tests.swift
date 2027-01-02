@@ -182,7 +182,7 @@
             let position = rng.below(model.live.count)
             let entry = model.live[position]
             verdict.record("seam-move @\(entry.handle.index)")
-            let element = store.move(at: Index<Int>(Ordinal(UInt(entry.handle.index))))
+            let element = store.move(at: Index<Int>(UInt(entry.handle.index)))
             if element != entry.id {
                 verdict.diverged(["seam move(at:) returned id \(element), model \(entry.id)"])
             }
@@ -372,7 +372,7 @@
             let position = rng.below(model.live.count)
             let entry = model.live[position]
             verdict.record("seam-move @\(entry.handle.index)")
-            let element = store.move(at: Index<Item>(Ordinal(UInt(entry.handle.index))))
+            let element = store.move(at: Index<Item>(UInt(entry.handle.index)))
             if element.id != entry.id {
                 verdict.diverged(["seam move(at:) returned id \(element.id), model \(entry.id)"])
             }
@@ -540,7 +540,7 @@
             let entry = model.live[position]
             verdict.record("seam-move @\(entry.handle.index)")
             let element = store.move(
-                at: Index<Model.Element.Tracked>(Ordinal(UInt(entry.handle.index)))
+                at: Index<Model.Element.Tracked>(UInt(entry.handle.index))
             )
             if element.id != entry.id {
                 verdict.diverged(["seam move(at:) returned id \(element.id), model \(entry.id)"])

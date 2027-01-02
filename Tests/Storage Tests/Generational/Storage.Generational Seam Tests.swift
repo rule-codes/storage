@@ -230,7 +230,7 @@
                 var s = try Slots<Int>(slotCapacity: typedCount(1))
                 _ = s.insert(1)
                 #expect(s.handle(at: typedIndex(1)) == nil)
-                #expect(s.handle(at: Index<Int>(_unchecked: Ordinal(UInt.max))) == nil)
+                #expect(s.handle(at: Index<Int>(_unchecked: Ordinal.max)) == nil)
             }
 
             @Test

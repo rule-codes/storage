@@ -396,7 +396,7 @@
             Self.record("Storage.Generational.initialize(at:to:)", expected: 0) {
                 let next = slots.insert(0)
                 _ = slots.remove(next)
-                let slot = Index<Int>(Ordinal(UInt(next.index)))
+                let slot = Index<Int>(UInt(next.index))
                 slots.initialize(at: slot, to: 13)
                 Benchmark.consume(slots.move(at: slot))
             }
@@ -409,7 +409,7 @@
             Self.record("Storage.Generational.move(at:)", expected: 0) {
                 let next = slots.insert(0)
                 _ = slots.remove(next)
-                let slot = Index<Int>(Ordinal(UInt(next.index)))
+                let slot = Index<Int>(UInt(next.index))
                 slots.initialize(at: slot, to: 14)
                 Benchmark.consume(slots.move(at: slot))
             }

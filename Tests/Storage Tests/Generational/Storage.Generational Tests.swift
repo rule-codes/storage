@@ -178,14 +178,14 @@
             var s = try Slots<Item>(slotCapacity: typedCount(4))
             let h = s.insert(Item(1, in: probe))
 
-            #expect(s.handle(at: Index<Item>(Ordinal(UInt(h.index)))) == h)
+            #expect(s.handle(at: Index<Item>(UInt(h.index))) == h)
 
-            #expect(s.handle(at: Index<Item>(Ordinal(UInt(h.index + 1)))) == nil)
+            #expect(s.handle(at: Index<Item>(UInt(h.index + 1))) == nil)
 
             _ = s.remove(h)
-            #expect(s.handle(at: Index<Item>(Ordinal(UInt(h.index)))) == nil)
+            #expect(s.handle(at: Index<Item>(UInt(h.index))) == nil)
             let h2 = s.insert(Item(2, in: probe))
-            let decoded = s.handle(at: Index<Item>(Ordinal(UInt(h2.index))))
+            let decoded = s.handle(at: Index<Item>(UInt(h2.index)))
             #expect(decoded == h2)
             #expect(decoded != h)
         }
