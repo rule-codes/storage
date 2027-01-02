@@ -24,13 +24,15 @@
 
     extension __StorageContiguousCapacity where Element: ~Copyable {
 
+        public typealias Error = __StorageContiguousError
+
         @inlinable
         internal static var most: Tagged<Element, Cardinal> {
             Tagged<Element, Cardinal>(UInt(Int.max) / UInt(MemoryLayout<Element>.stride))
         }
 
         @inlinable
-        public init(_ count: Tagged<Element, Cardinal>) throws(__StorageContiguousError) {
+        public init(_ count: Tagged<Element, Cardinal>) throws(Error) {
             guard count <= Self.most else {
                 throw .overflow(capacity: Int(bitPattern: count), stride: MemoryLayout<Element>.stride)
             }
