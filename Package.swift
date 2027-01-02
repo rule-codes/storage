@@ -12,7 +12,8 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-        .library(name: "Storage", targets: ["Storage"])
+        .library(name: "Storage", targets: ["Storage"]),
+        .library(name: "Storage Test Support", targets: ["Storage Test Support"]),
     ],
     traits: [
         .trait(name: "Generational", description: "Generational integration"),
@@ -52,6 +53,15 @@ let package = Package(
             path: "Sources/Storage"
         ),
         .target(
+            name: "Storage Test Support",
+            dependencies: [
+                .product(name: "Index Test Support", package: "index"),
+                .product(name: "Store Test Support", package: "store"),
+                .target(name: "Storage"),
+            ],
+            path: "Tests/Support"
+        ),
+        .target(
             name: "Storage Test Shims",
             path: "Sources/Storage Test Shims"
         ),
@@ -67,6 +77,7 @@ let package = Package(
                 .product(name: "Tagged", package: "tagged"),
                 .target(name: "Storage"),
                 .target(name: "Storage Test Shims"),
+                .target(name: "Storage Test Support"),
                 .product(name: "Random", package: "random", condition: .when(traits: ["Generational"])),
                 .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ],
